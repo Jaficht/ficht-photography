@@ -22,6 +22,7 @@ The parts of each line you can edit:
 | `"d"` | Date shown under the caption | `"d":"December 2025"` |
 | `"g"` | Place the photo is grouped with. Use one from the list below, or `""` for none | `"g":"Maudslay"` |
 | `"s"` | Subjects the photo is grouped with. Use one or more from the list below | `"s":["Trees","Snow"]` |
+| `"w"` | Extra words the search bar finds the photo by | `"w":"stone bridge, fog, red leaves"` |
 
 **Places:** Austria, Boston, Chicago, Germany, Japan, Maine, Maudslay, New York, Newburyport, Plum Island, Portsmouth, Sardinia, Texas
 
@@ -48,7 +49,7 @@ Spell places and subjects exactly as they appear here, including capital letters
 New posts on [@gusteau135](https://www.instagram.com/gusteau135/) are added by themselves. GitHub looks for new posts about every 15 minutes (it can run late when busy), and the site updates a few minutes after that. Reload the page to see them. The newest are first in the Archive.
 
 - **What is added:** every photograph in the post, each on its own. Videos and Reels are skipped.
-- **One caption per post:** the photographs in a post share its caption and date. They also share its places and subjects, unless a photograph has its own `"g"` and `"s"` on its line. Black and white is worked out for each picture. `"w"` holds words describing the picture, for searching.
+- **One caption per post:** the photographs in a post share its caption and date. They also share its places and subjects, unless a photograph has its own `"g"` and `"s"` on its line. Black and white is worked out for each picture. `"w"` holds words describing the picture, for the search bar. New photographs arrive without them, so search finds those by caption, place, date and subject until you add some.
 - **Caption:** the first line of the Instagram caption, without hashtags. Editing the caption on Instagram later does not change the site.
 - **Places and subjects:** Instagram does not share a post's location, so these are read from the words and hashtags in the caption, such as `#maudslay` or "sunset". Black and white is recognized from the picture.
 

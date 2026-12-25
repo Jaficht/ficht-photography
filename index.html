@@ -17,6 +17,7 @@
 
 <header>
   <button class="name" id="home">Kay A Ficht</button>
+  <form id="find" role="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg><input id="q" type="search" placeholder="Search" aria-label="Search the photographs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></form>
   <nav aria-label="Sections">
     <button data-hub="Trees">Trees</button><button data-hub="Sea">Sea</button><button data-hub="Towns">Towns</button><button data-hub="Cities">Cities</button><button data-hub="Far away">Far away</button><button data-wall>Archive</button>
   </nav>
@@ -27,7 +28,7 @@
 
 <div id="out">
   <h2 id="ot"></h2>
-  <p id="op"></p>
+  <p id="op" aria-live="polite"></p>
   <div id="sort" role="group" aria-label="Arrange by"><button data-s="date">By date</button><button data-s="light">By light</button><button data-s="color">By color</button></div>
   <div id="index"><h3>Places</h3><div id="places"></div><h3>Subjects</h3><div id="subjects"></div></div>
   <button id="all">All photographs</button>
