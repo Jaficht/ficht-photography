@@ -1,11 +1,10 @@
 """Bring new Instagram posts onto the site.
 
-  instagram.py sync      add posts newer than "since" in instagram.json
-  instagram.py refresh   extend the access token for another 60 days
+  instagram.py sync   add posts newer than "since" in instagram.json
 
 Reads the access token from IG_TOKEN. Run by .github/workflows/instagram.yml.
 """
-import colorsys, io, json, os, re, subprocess, sys, urllib.error, urllib.parse, urllib.request
+import colorsys, io, json, os, re, sys, urllib.error, urllib.parse, urllib.request
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -13,7 +12,8 @@ from zoneinfo import ZoneInfo
 from PIL import Image, ImageCms, ImageOps, ImageStat
 
 ROOT = Path(os.environ.get('SITE_ROOT') or Path(__file__).resolve().parent.parent)
-API = os.environ.get('IG_API', 'https://graph.instagram.com')
+API = os.environ.get('IG_API', 'https://graph.facebook.com/v27.0')
+ACCOUNT = '17841400996210608'  # @gusteau135, as numbered by Meta
 STORE, PICS = ROOT / 'instagram.json', ROOT / 'ig'
 FULL, THUMB = 1400, 420  # longest side, matching the sheets in full/ and thumb/
 
@@ -70,7 +70,7 @@ def new_posts(since):
     """Posts after `since`, oldest first."""
     found, after = {}, None
     while True:
-        page = api('me/media', limit=50, **({'after': after} if after else {}),
+        page = api(f'{ACCOUNT}/media', limit=50, **({'after': after} if after else {}),
                    fields='shortcode,caption,media_type,media_url,timestamp,children{media_type,media_url}')
         fresh = 0
         for m in page.get('data', []):
@@ -184,19 +184,5 @@ def sync():
         sys.exit(f'::error::Could not add {failed}')
 
 
-def refresh():
-    old = os.environ['IG_TOKEN'].strip()
-    got = api('refresh_access_token', grant_type='ig_refresh_token')
-    new = got['access_token']
-    print(f'::add-mask::{new}')
-    print(f'Token good for another {got.get("expires_in", 0) // 86400} days.')
-    if new == old:
-        return
-    if not os.environ.get('GH_TOKEN'):
-        sys.exit('::error::Instagram issued a different token and there is no SECRETS_TOKEN to save it with. See "Instagram" in the README.')
-    subprocess.run(['gh', 'secret', 'set', 'IG_TOKEN'], input=new, text=True, check=True)
-    print('Saved the new token.')
-
-
 if __name__ == '__main__':
-    {'sync': sync, 'refresh': refresh}[sys.argv[1]]()
+    {'sync': sync}[sys.argv[1]]()
