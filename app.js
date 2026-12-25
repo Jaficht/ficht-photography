@@ -13,14 +13,14 @@ if (!gl) { $('#title').className = 'on'; $('#in').className = 'off'; say('', 'Th
 
 // ---- the photographs and what connects them
 let P;
-try { P = await (await fetch('photos.json')).json(); } catch (e) { say('', 'The photographs did not load. Reload the page to try again.'); return; }
+try { P = await (await fetch('photos.json', { cache: 'no-cache' })).json(); } catch (e) { say('', 'The photographs did not load. Reload the page to try again.'); return; }
 // added by scripts/instagram.py: each photograph has its own files in ig/ and a small thumbnail on a sheet in mini/.
 // "<post>.2" and so on are the rest of a post (`of`); they share its caption and date, and its place and subjects unless they have their own
 const SHEETS = Math.ceil(P.length / 30);
 P.forEach((p, n) => p.slot = n);
 const MINI = 1e4, POOL = 2e4, BW = 'Black and white', lead = Object.fromEntries(P.map(p => [p.id, p]));
 try {
-  const { photos } = await (await fetch('instagram.json')).json();
+  const { photos } = await (await fetch('instagram.json', { cache: 'no-cache' })).json();
   for (const q of photos) {
     const own = `ig/${q.id}`, slot = q.i >= 0 ? MINI + q.i : -1, of = lead[q.id.split('.')[0]];
     if (!q.id.includes('.')) P.push(lead[q.id] = { ...q, own, slot });
@@ -289,7 +289,7 @@ const leave = (slow = 1.9) => {
   if (mode === 'ring') { if (!ring.of.includes(p) && !set.free) gather(set.hub); if (mode === 'ring' && ring.of.includes(p)) { want.yaw = turn(want.yaw, Math.atan2(-p.to[0], -p.to[2])); want.pitch = clamp(Math.atan(-p.to[1] / around), -tilt, tilt); } }
   if (mode === 'wall') want.at[1] = p.to[1];
   Object.assign(cam, { at: [...want.at], dist: want.dist, yaw: want.yaw, pitch: want.pitch });
-  fly = { t: 0, dir: -1, s: slow, p, yaw: cam.yaw, pitch: cam.pitch }; inside = null; show(); canvas.focus({ preventScroll: true });
+  fly = { t: 0, dir: -1, s: slow, p, yaw: cam.yaw, pitch: cam.pitch }; inside = null; show(); if (document.activeElement !== $('#q')) canvas.focus({ preventScroll: true });
 };
 const walk = async (p, h, ahead) => {
   if (!inside || onward || fly || p === inside) return; const cur = inside; document.body.classList.add('move'); whole(false);
