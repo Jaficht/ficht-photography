@@ -1,0 +1,68 @@
+name: Instagram
+
+on:
+  schedule:
+    - cron: '4,19,34,49 * * * *' # look for new posts
+    - cron: '41 10 * * 1' # extend the access token, every Monday
+  workflow_dispatch:
+    inputs:
+      task:
+        description: What to do
+        type: choice
+        options: [sync, refresh]
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: instagram-${{ github.event.schedule == '41 10 * * 1' && 'refresh' || inputs.task || 'sync' }}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TASK: ${{ github.event.schedule == '41 10 * * 1' && 'refresh' || inputs.task || 'sync' }}
+      READY: ${{ secrets.IG_TOKEN != '' }}
+    steps:
+      - name: Not connected yet
+        if: env.READY != 'true'
+        run: echo "::notice::Add the IG_TOKEN secret to connect Instagram. See the README."
+
+      - uses: actions/checkout@v7
+        if: env.READY == 'true'
+
+      - name: Install Pillow
+        if: env.READY == 'true'
+        run: python3 -m venv "$RUNNER_TEMP/venv" && "$RUNNER_TEMP/venv/bin/pip" install -q 'pillow>=11,<13'
+
+      - name: Extend the token
+        if: env.READY == 'true' && env.TASK == 'refresh'
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          GH_TOKEN: ${{ secrets.SECRETS_TOKEN }}
+        run: '"$RUNNER_TEMP/venv/bin/python" scripts/instagram.py refresh'
+
+      - name: Look for new posts
+        id: sync
+        if: env.READY == 'true' && env.TASK == 'sync'
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+        run: '"$RUNNER_TEMP/venv/bin/python" scripts/instagram.py sync'
+
+      # runs even if one post failed, so the ones before it still go live
+      - name: Publish
+        if: ${{ !cancelled() && steps.sync.outcome != 'skipped' && steps.sync.outcome != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -A instagram.json ig
+          if git diff --cached --quiet; then echo "Nothing new."; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -qm 'Add new photographs from Instagram'
+          git pull -q --rebase
+          git push -q
+          # a push made by a workflow does not rebuild the site by itself
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

@@ -1,4 +1,4 @@
-// 226 photographs in 3D space, tied by threads to places and subjects ("hubs").
+// Photographs in 3D space, tied by threads to places and subjects ("hubs").
 // mode: web (everything) | ring (one hub gathered around you) | wall (the archive).
 // `inside` is the photograph you have stepped into, or null.
 (async () => {
@@ -14,6 +14,11 @@ if (!gl) { $('#title').className = 'on'; $('#in').className = 'off'; say('', 'Th
 // ---- the photographs and what connects them
 let P;
 try { P = await (await fetch('photos.json')).json(); } catch (e) { say('', 'The photographs did not load. Reload the page to try again.'); return; }
+// newer posts, added by scripts/instagram.py: each has its own files in ig/ and takes a thumbnail slot after the sheets
+const SHEETS = Math.ceil(P.length / 30);
+P.forEach((p, n) => p.slot = n);
+try { const { photos } = await (await fetch('instagram.json')).json(); P.push(...photos.map((p, i) => ({ ...p, own: `ig/${p.id}`, slot: SHEETS * 30 + i }))); } catch (e) { console.error(e); }
+canvas.setAttribute('aria-label', canvas.getAttribute('aria-label').replace(/\d+/, P.length));
 // photos with a larger file in walk/, in walking order, with the point each opens from
 const BIG = { Dd8u6zNERx8: [.5, .6], Dejfamnke_Y: [.48, .5], DQNaV5zEeJr: [.5, .6], DQHCGynkb24: [.5, .45], DSUoGCPEQvR: [.5, .5], DTnLAwTkSO_: [.5, .55], DUgEkNVkTw: [.42, .5] };
 const ORDER = ['Dd8u6zNERx8','Dejfamnke_Y','DQNaV5zEeJr','DQHCGynkb24','DSUoGCPEQvR','DTnLAwTkSO_','DUgEkNVkTw-','DVEiTwukTCB','DSkdKV1ET3c','DWM0yLlANa0','DXSgkxJADQk','DYKBX_ZkQPx','DZtKvDsGFVd','DdAaC7wkYsO','DZ5dDaNkVJ2','DOOIClAkSdo','DcQlfUHEf5_','DcoZ91qETIW','DcmBshwGMpO','DUOQtg9EUp-','Dc8ypTwkXxx','DOQpyMqkZ6Z','DSM9TZ0kWFe','DSBZC7-kRoX','DeDl5drEXDj','DZKoITYkZzh','DZDXQBHEdjX','DcBJlUFkQz4','DN8_bQKkRFt','DZNNZr_EXlI','DWd8PmDkez6'];
@@ -25,7 +30,7 @@ P.forEach((p, n) => {
   p.rgb = [1, 3, 5].map(i => parseInt(p.k.slice(i, i + 2), 16) / 255);
   p.h1 = Math.sqrt(6.6 / p.r); p.w1 = p.h1 * p.r;
   if (p.g) tie(p.g, 'p', p); p.s.forEach(s => tie(s, 's', p));
-  p.dim = 1; p.glow = 0; p.size = 1; p.seen = 0;
+  p.dim = 1; p.glow = 0; p.have = 0; p.size = 1; p.seen = 0;
 });
 const edges = P.flatMap(p => p.ties.map(h => ({ p, h, a: 0 })));
 const rank = (a, b) => (a.walk < 0) - (b.walk < 0) || a.walk - b.walk || b.t - a.t;
@@ -67,15 +72,14 @@ const prog = (v, f) => {
 };
 const NIGHT = 'const vec3 N=vec3(.043,.051,.047);';
 const cards = prog(`layout(location=0) in vec4 a; layout(location=1) in vec4 b; layout(location=2) in vec4 c;
-  uniform mat4 V; uniform vec3 eye; uniform float far,flatten; out vec2 v; out vec2 e; flat out float n; out float k; out float g; flat out vec3 col;
+  uniform mat4 V; uniform vec3 eye; uniform float far,flatten; out vec2 v; out vec2 e; flat out float n; out float k; out float g; flat out vec4 col;
   void main(){ vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1); vec3 f=normalize(mix(normalize(eye-a.xyz),vec3(0,0,1),flatten)), r=normalize(cross(vec3(0,1,0),f)), u=cross(f,r);
     float d=distance(eye,a.xyz); vec3 w=a.xyz+r*(q.x-.5)*b.x+u*(q.y-.5)*b.y; gl_Position=V*vec4(w,1);
-    vec2 s=min(vec2(1),vec2(b.x/b.y,b.y/b.x)); v=vec2(q.x,1.-q.y)*(s-.012)+.006; e=q; n=a.w; g=b.w; col=c.rgb;
+    vec2 s=min(vec2(1),vec2(b.x/b.y,b.y/b.x)); v=vec2(q.x,1.-q.y)*(s-.012)+.006; e=q; n=a.w; g=b.w; col=c;
     k=b.z*exp(-pow(max(0.,d-far*.35)/far,1.4)*1.15); }`, `
-  in vec2 v; in vec2 e; flat in float n; in float k; in float g; flat in vec3 col; out vec4 o; uniform sampler2DArray T; uniform vec4 have[2]; ${NIGHT}
+  in vec2 v; in vec2 e; flat in float n; in float k; in float g; flat in vec4 col; out vec4 o; uniform sampler2DArray T; ${NIGHT}
   void main(){ int i=int(n+.5), s=i/30, c=i%30; vec2 t=(vec2(c%6,c/6)+v)/vec2(6,5);
-    float h=s<4?have[0][s]:have[1][s-4];
-    vec3 x=mix(col*.6,texture(T,vec3(t,s)).rgb,h);
+    vec3 x=mix(col.rgb*.6,texture(T,vec3(t,s)).rgb,col.a);
     o=vec4(mix(N,x*(1.+g*.12),clamp(k,0.,1.)),1); }`);
 const lines = prog(`layout(location=0) in vec3 a; layout(location=1) in vec3 b; layout(location=2) in vec2 c; uniform mat4 V; uniform vec3 eye; uniform float far; out float s; out float k; out float r;
   void main(){ s=float(gl_VertexID)/20.; vec3 m=(a+b)*.5*.86+vec3(0,-.6,0); vec3 w=mix(mix(a,m,s),mix(m,b,s),s); gl_Position=V*vec4(w,1); k=c.x*exp(-pow(max(0.,distance(eye,w)-far*.35)/far,1.4)*1.3); r=c.y; }`, `
@@ -101,24 +105,32 @@ const buf = (n, layout) => {
 };
 const TRAIL = 60, cardBuf = buf(P.length, [4, 4, 4]), lineBuf = buf(edges.length + TRAIL, [3, 3, 2]), none = gl.createVertexArray();
 
-// thumbnails: eight contact sheets in one texture array
-const small = Math.min(innerWidth, innerHeight) < 700, TW = small ? 1260 : 1680, TH = small ? 1050 : 1400, have = new Float32Array(8), arr = gl.createTexture();
-gl.bindTexture(gl.TEXTURE_2D_ARRAY, arr); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 4, gl.RGBA8, TW, TH, 8);
+// thumbnails: contact sheets in one texture array, then more layers filled one picture at a time
+const small = Math.min(innerWidth, innerHeight) < 700, TW = small ? 1260 : 1680, TH = small ? 1050 : 1400, LAYERS = Math.ceil((P.at(-1).slot + 1) / 30), arr = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D_ARRAY, arr); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 4, gl.RGBA8, TW, TH, LAYERS);
 gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
 for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, w, gl.CLAMP_TO_EDGE);
-const sheets = Promise.all([...Array(8).keys()].map(async i => {
+const sheets = Promise.all([...Array(SHEETS).keys()].map(async i => {
   const im = await createImageBitmap(await (await fetch(`thumb/${two(i)}.webp`)).blob(), { resizeWidth: TW, resizeHeight: TH, resizeQuality: 'high' });
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, arr); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, TW, TH, 1, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); im.close(); have[i] = .001;
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, arr); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, TW, TH, 1, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); im.close(); P.forEach(p => { if ((p.slot / 30 | 0) === i) p.have = .001; });
 })).catch(e => console.error(e));
+[...Array(LAYERS - SHEETS).keys()].forEach(async i => {
+  const z = SHEETS + i, L = P.filter(p => (p.slot / 30 | 0) === z), C = TW / 6;
+  const ims = await Promise.all(L.map(async p => { try { return await createImageBitmap(await (await fetch(p.own + '-s.webp')).blob(), { resizeWidth: Math.round(C * Math.min(1, p.r)), resizeHeight: Math.round(C * Math.min(1, 1 / p.r)), resizeQuality: 'high' }); } catch (e) { console.error(e); } }));
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, arr);
+  ims.forEach((im, j) => { if (!im) return; const k = L[j].slot % 30; gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, k % 6 * C, (k / 6 | 0) * C, z, im.width, im.height, 1, gl.RGBA, gl.UNSIGNED_BYTE, im); im.close(); L[j].have = .001; });
+  gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+});
 
 // full-size photographs, a handful kept at a time
+const file = p => p.own ? p.own + '.webp' : p.walk >= 0 ? `walk/${two(p.walk)}.webp` : null; // null: in a full/ sheet
 const big = new Map(), blobs = new Map();
 const load = p => {
   if (big.has(p)) { const v = big.get(p); big.delete(p); big.set(p, v); return v.ready; }
   const e = { tex: null }; big.set(p, e);
   e.ready = (async () => {
     let im;
-    if (p.walk >= 0) im = await createImageBitmap(await (await fetch(`walk/${two(p.walk)}.webp`)).blob());
+    if (file(p)) im = await createImageBitmap(await (await fetch(file(p))).blob());
     else {
       const s = p.n >> 2, k = p.n % 4; if (!blobs.has(s)) { blobs.set(s, fetch(`full/${two(s)}.webp`).then(r => r.blob())); if (blobs.size > 12) blobs.delete(blobs.keys().next().value); }
       im = await createImageBitmap(await blobs.get(s), k % 2 * 1400, (k >> 1) * 1400, Math.round(1400 * Math.min(1, p.r)) - 1, Math.round(1400 * Math.min(1, 1 / p.r)) - 1);
@@ -211,7 +223,7 @@ const beyond = p => {
 const keepGoing = () => { if (inside && ahead) walkTo(ahead); };
 const retrace = () => { if (!inside || onward || fly || document.body.classList.contains('move')) return; if (trail.length < 2) return leave(); trail.pop(); walkBack(trail.pop()); };
 const turnTo = d => { if (!inside) { touched = performance.now(); want.yaw += d * (mode === 'ring' ? -.7 : .7); return; } const L = set.list, q = L[(L.indexOf(inside) + d + L.length) % L.length]; if (q !== inside) d > 0 ? walkTo(q) : walkBack(q); };
-const thumb = (el, p) => { const w = Math.min(1, p.r), h = Math.min(1, 1 / p.r), k = p.n % 30; el.style.cssText = `aspect-ratio:${clamp(p.r, .8, 1.8)};background-image:url(thumb/${two(p.n / 30 | 0)}.webp);background-size:${600 / w}% ${500 / h}%;background-position:${k % 6 / (6 - w) * 100}% ${(k / 6 | 0) / (5 - h) * 100}%`; if (p.r < .8) el.style.aspectRatio = p.r; };
+const thumb = (el, p) => { if (p.own) { el.style.cssText = `aspect-ratio:${clamp(p.r, .8, 1.8)};background:url(${p.own}-s.webp) center/cover`; if (p.r < .8) el.style.aspectRatio = p.r; return; } const w = Math.min(1, p.r), h = Math.min(1, 1 / p.r), k = p.n % 30; el.style.cssText = `aspect-ratio:${clamp(p.r, .8, 1.8)};background-image:url(thumb/${two(p.n / 30 | 0)}.webp);background-size:${600 / w}% ${500 / h}%;background-position:${k % 6 / (6 - w) * 100}% ${(k / 6 | 0) / (5 - h) * 100}%`; if (p.r < .8) el.style.aspectRatio = p.r; };
 const arrive = p => {
   p.seen = 1; choose(p); whole(false); f = goal = 0; onward = null; seenAt = performance.now();
   $('#ct').textContent = p.c || p.g || 'Untitled'; $('#cp').textContent = [p.p !== p.c && p.p, p.d].filter(Boolean).join(', ');
@@ -242,7 +254,7 @@ const walkTo = (p, h) => walk(p, h, true), walkBack = p => walk(p, undefined, fa
 const whole = async on => {
   const c = $('#whole'), was = !c.hidden; if (!on) { c.hidden = true; $('#full').textContent = 'Whole photograph'; document.body.classList.remove('bare'); return; }
   const p = inside, w = Math.round(1400 * Math.min(1, p.r)) - 1, h = Math.round(1400 * Math.min(1, 1 / p.r)) - 1; let im;
-  if (p.walk >= 0) im = await createImageBitmap(await (await fetch(`walk/${two(p.walk)}.webp`)).blob());
+  if (file(p)) im = await createImageBitmap(await (await fetch(file(p))).blob());
   else { const s = p.n >> 2, k = p.n % 4; im = await createImageBitmap(await (blobs.get(s) || fetch(`full/${two(s)}.webp`).then(r => r.blob())), k % 2 * 1400, (k >> 1) * 1400, w, h); }
   if (inside !== p || onward) return; c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); im.close(); c.hidden = false; $('#full').textContent = 'Fill the screen'; document.body.classList.add('bare');
 };
@@ -370,10 +382,9 @@ const frame = now => {
       const lit = hover ? p === hover || p.ties.some(h => hover.ties.includes(h)) : focus ? focus.of.includes(p) : true;
       near(p, 'dim', p.dimTo * (lit ? 1 : .32), qq); near(p, 'glow', p === hover ? 1 : 0, qq); near(p, 'size', (mode === 'web' ? 1 : p.dimTo === 1 ? p.sizeTo || 1 : 1) * (p === hover ? 1.08 : 1), q);
       const d = Math.hypot(p.pos[0] - pose.eye[0], p.pos[1] - pose.eye[1], p.pos[2] - pose.eye[2]), s = p.size * (fly && (p === inside || p === fly.p) ? mix(p.size, 1, fly.dir > 0 ? ease(fly.t) : 1 - ease(fly.t)) / p.size : fly || mode === 'web' ? smooth(1, 5, d) : 1);
-      const j = i * 12, D = cardBuf.d; D[j] = p.pos[0]; D[j + 1] = p.pos[1] + (calm || mode === 'wall' ? 0 : Math.sin(T * .5 + i) * .12 * (inside || fly ? 0 : 1)); D[j + 2] = p.pos[2]; D[j + 3] = i; D[j + 4] = p.w1 * s; D[j + 5] = p.h1 * s; D[j + 6] = p.dim; D[j + 7] = p.glow; D[j + 8] = p.rgb[0]; D[j + 9] = p.rgb[1]; D[j + 10] = p.rgb[2];
+      const j = i * 12, D = cardBuf.d; D[j] = p.pos[0]; D[j + 1] = p.pos[1] + (calm || mode === 'wall' ? 0 : Math.sin(T * .5 + i) * .12 * (inside || fly ? 0 : 1)); D[j + 2] = p.pos[2]; D[j + 3] = p.slot; D[j + 4] = p.w1 * s; D[j + 5] = p.h1 * s; D[j + 6] = p.dim; D[j + 7] = p.glow; D[j + 8] = p.rgb[0]; D[j + 9] = p.rgb[1]; D[j + 10] = p.rgb[2]; if (p.have) p.have = Math.min(1, p.have + dt * 1.2); D[j + 11] = p.have;
     });
-    for (let i = 0; i < 8; i++) if (have[i]) have[i] = Math.min(1, have[i] + dt * 1.2);
-    gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.useProgram(cards.p); gl.uniformMatrix4fv(cards.u.V, false, M); gl.uniform3fv(cards.u.eye, pose.eye); gl.uniform1f(cards.u.far, far); near(cam, 'flat', mode === 'wall' && !inside && !(fly && fly.dir > 0) ? 1 : 0, q); gl.uniform1f(cards.u.flatten, cam.flat); gl.uniform4fv(cards.u['have[0]'], have);
+    gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.useProgram(cards.p); gl.uniformMatrix4fv(cards.u.V, false, M); gl.uniform3fv(cards.u.eye, pose.eye); gl.uniform1f(cards.u.far, far); near(cam, 'flat', mode === 'wall' && !inside && !(fly && fly.dir > 0) ? 1 : 0, q); gl.uniform1f(cards.u.flatten, cam.flat);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, arr); gl.uniform1i(cards.u.T, 0);
     gl.bindVertexArray(cardBuf.va); gl.bindBuffer(gl.ARRAY_BUFFER, cardBuf.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, cardBuf.d); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, P.length);
 
