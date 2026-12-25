@@ -47,11 +47,12 @@ Spell places and subjects exactly as they appear here, including capital letters
 
 New posts on [@gusteau135](https://www.instagram.com/gusteau135/) are added by themselves. GitHub looks for new posts about every 15 minutes (it can run late when busy), and the site updates a few minutes after that. Reload the page to see them. The newest are first in the Archive.
 
-- **What is added:** one picture per post, the first photograph in it. Videos and Reels are skipped.
+- **What is added:** every photograph in the post, each on its own. Videos and Reels are skipped.
+- **One caption per post:** the photographs in a post share its caption, date, places and subjects. Black and white is worked out for each picture.
 - **Caption:** the first line of the Instagram caption, without hashtags. Editing the caption on Instagram later does not change the site.
 - **Places and subjects:** Instagram does not share a post's location, so these are read from the words and hashtags in the caption, such as `#maudslay` or "sunset". Black and white is recognized from the picture.
 
-These photographs are in [`instagram.json`](instagram.json), not `photos.json`. Edit captions, places and subjects there in the same way. In this file you *can* delete a line to remove a photograph, as long as the last photograph's line has no comma after it. It will not come back. Leave `"since"` alone: it marks the last post that was checked.
+These photographs are in [`instagram.json`](instagram.json), not `photos.json`. Edit captions, places and subjects there in the same way. A post's first photograph has the caption on its line; the lines for the rest are named after it, such as `DhVSLsmEflz.2`, and follow whatever you change there. They also hold the rest of the photographs from the original posts, which take their captions from `photos.json`. In this file you *can* delete a line to remove a photograph, as long as the last photograph's line has no comma after it. Deleting a post's first line removes the whole post. Neither comes back, unless someone runs the workflow with **Also add photographs missing from posts** ticked, which can restore the rest of a post. Leave `"since"` alone: it marks the last post that was checked.
 
 ### Connecting the account (once)
 

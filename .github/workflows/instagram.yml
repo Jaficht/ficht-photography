@@ -4,18 +4,23 @@ on:
   schedule:
     - cron: '4,19,34,49 * * * *' # look for new posts
   workflow_dispatch:
+    inputs:
+      fill:
+        description: Also add photographs missing from posts already on the site (slow)
+        type: boolean
+        default: false
 
 permissions:
   contents: write
   pages: write
 
 concurrency:
-  group: instagram
+  group: instagram-${{ github.ref }}
 
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 90
     env:
       READY: ${{ secrets.IG_TOKEN != '' }}
     steps:
@@ -35,7 +40,8 @@ jobs:
         if: env.READY == 'true'
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
-        run: '"$RUNNER_TEMP/venv/bin/python" scripts/instagram.py sync'
+          TASK: ${{ inputs.fill && 'fill' || 'sync' }}
+        run: '"$RUNNER_TEMP/venv/bin/python" scripts/instagram.py "$TASK"'
 
       # runs even if one post failed, so the ones before it still go live
       - name: Publish
@@ -43,7 +49,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git add -A instagram.json ig
+          git add -A instagram.json ig mini
           if git diff --cached --quiet; then echo "Nothing new."; exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -51,4 +57,5 @@ jobs:
           git pull -q --rebase
           git push -q
           # a push made by a workflow does not rebuild the site by itself
+          [ "$GITHUB_REF_NAME" = main ] || exit 0
           gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

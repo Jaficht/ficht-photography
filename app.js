@@ -14,10 +14,19 @@ if (!gl) { $('#title').className = 'on'; $('#in').className = 'off'; say('', 'Th
 // ---- the photographs and what connects them
 let P;
 try { P = await (await fetch('photos.json')).json(); } catch (e) { say('', 'The photographs did not load. Reload the page to try again.'); return; }
-// newer posts, added by scripts/instagram.py: each has its own files in ig/ and takes a thumbnail slot after the sheets
+// added by scripts/instagram.py: each photograph has its own files in ig/ and a small thumbnail on a sheet in mini/.
+// "<post>.2" and so on are the rest of a post (`of`); they share its caption, date, place and subjects
 const SHEETS = Math.ceil(P.length / 30);
 P.forEach((p, n) => p.slot = n);
-try { const { photos } = await (await fetch('instagram.json')).json(); P.push(...photos.map((p, i) => ({ ...p, own: `ig/${p.id}`, slot: SHEETS * 30 + i }))); } catch (e) { console.error(e); }
+const MINI = 1e4, POOL = 2e4, BW = 'Black and white', lead = Object.fromEntries(P.map(p => [p.id, p]));
+try {
+  const { photos } = await (await fetch('instagram.json')).json();
+  for (const q of photos) {
+    const own = `ig/${q.id}`, slot = q.i >= 0 ? MINI + q.i : -1, of = lead[q.id.split('.')[0]];
+    if (!q.id.includes('.')) P.push(lead[q.id] = { ...q, own, slot });
+    else if (of) P.push({ ...q, own, slot, of, c: of.c, p: of.p, d: of.d, t: of.t, g: of.g, s: [...of.s.filter(x => x !== BW), ...(q.h === 9 ? [BW] : [])] });
+  }
+} catch (e) { console.error(e); }
 canvas.setAttribute('aria-label', canvas.getAttribute('aria-label').replace(/\d+/, P.length));
 // photos with a larger file in walk/, in walking order, with the point each opens from
 const BIG = { Dd8u6zNERx8: [.5, .6], Dejfamnke_Y: [.48, .5], DQNaV5zEeJr: [.5, .6], DQHCGynkb24: [.5, .45], DSUoGCPEQvR: [.5, .5], DTnLAwTkSO_: [.5, .55], DUgEkNVkTw: [.42, .5] };
@@ -32,13 +41,14 @@ P.forEach((p, n) => {
   if (p.g) tie(p.g, 'p', p); p.s.forEach(s => tie(s, 's', p));
   p.dim = 1; p.glow = 0; p.have = 0; p.size = 1; p.seen = 0;
 });
-const edges = P.flatMap(p => p.ties.map(h => ({ p, h, a: 0 })));
+const edges = P.filter(p => !p.of).flatMap(p => p.ties.map(h => ({ p, h, a: 0 })));
 const rank = (a, b) => (a.walk < 0) - (b.walk < 0) || a.walk - b.walk || b.t - a.t;
 hubs.forEach(h => h.of.sort(rank));
 
-// ---- the web: a small force simulation, the same every visit
+// ---- the web: a small force simulation, the same every visit. The rest of a post hangs around its first photograph
+const ROOM = Math.max(1, Math.cbrt(P.length / 250) * .8); // more photographs, more space
 {
-  const N = [...hubs, ...P], F = N.map(() => [0, 0, 0]);
+  const N = [...hubs, ...P.filter(p => !p.of)], F = N.map(() => [0, 0, 0]);
   N.forEach((o, i) => { const u = rnd() * 2 - 1, a = rnd() * 6.283, r = (i < hubs.length ? 20 : 26) * Math.cbrt(rnd()), q = Math.sqrt(1 - u * u); o.web = [r * q * Math.cos(a), r * u, r * q * Math.sin(a)]; o.i = i; });
   for (let k = 0; k < 260; k++) {
     const cool = .9 * (1 - k / 260) + .05;
@@ -55,7 +65,9 @@ hubs.forEach(h => h.of.sort(rank));
     N.forEach((o, i) => { const l = Math.hypot(...F[i]) || 1, s = Math.min(l, 1.6) / l * cool; for (let c = 0; c < 3; c++) o.web[c] += F[i][c] * s - o.web[c] * .006; });
   }
   const m = [0, 1, 2].map(c => N.reduce((s, o) => s + o.web[c], 0) / N.length), R = N.map(o => Math.hypot(...o.web.map((v, c) => v - m[c]))).sort((a, b) => a - b)[Math.floor(N.length * .9)];
-  N.forEach(o => { o.web = o.web.map((v, c) => (v - m[c]) * 30 / R * (c === 1 ? .7 : 1.08)); o.pos = [...o.web]; o.to = o.web; });
+  N.forEach(o => { o.web = o.web.map((v, c) => (v - m[c]) * 30 * ROOM / R * (c === 1 ? .7 : 1.08)); o.pos = [...o.web]; o.to = o.web; });
+  const count = new Map();
+  for (const p of P) if (p.of) { const k = (count.get(p.of) || 0) + 1, y = 1 - 2 * ((k * .618 + p.of.n * .37) % 1), a = k * 2.4 + p.of.n, q = Math.sqrt(1 - y * y), r = 3.2 * Math.cbrt(k + 1); count.set(p.of, k); p.web = [q * Math.cos(a) * r * 1.2, y * r * .9, q * Math.sin(a) * r * 1.2].map((v, c) => v + p.of.web[c]); p.pos = [...p.web]; p.to = p.web; }
 }
 
 // ---- WebGL
@@ -77,9 +89,10 @@ const cards = prog(`layout(location=0) in vec4 a; layout(location=1) in vec4 b; 
     float d=distance(eye,a.xyz); vec3 w=a.xyz+r*(q.x-.5)*b.x+u*(q.y-.5)*b.y; gl_Position=V*vec4(w,1);
     vec2 s=min(vec2(1),vec2(b.x/b.y,b.y/b.x)); v=vec2(q.x,1.-q.y)*(s-.012)+.006; e=q; n=a.w; g=b.w; col=c;
     k=b.z*exp(-pow(max(0.,d-far*.35)/far,1.4)*1.15); }`, `
-  in vec2 v; in vec2 e; flat in float n; in float k; in float g; flat in vec4 col; out vec4 o; uniform sampler2DArray T; ${NIGHT}
-  void main(){ int i=int(n+.5), s=i/30, c=i%30; vec2 t=(vec2(c%6,c/6)+v)/vec2(6,5);
-    vec3 x=mix(col.rgb*.6,texture(T,vec3(t,s)).rgb,col.a);
+  in vec2 v; in vec2 e; flat in float n; in float k; in float g; flat in vec4 col; out vec4 o; uniform sampler2DArray T,S,Q; ${NIGHT}
+  vec3 at(sampler2DArray A,int i,ivec2 g,vec2 dx,vec2 dy){ int m=g.x*g.y,c=i%m; vec2 z=vec2(g); return textureGrad(A,vec3((vec2(c%g.x,c/g.x)+v)/z,i/m),dx/z,dy/z).rgb; }
+  void main(){ int i=int(n+.5); vec2 dx=dFdx(v),dy=dFdy(v); vec3 x=col.rgb*.6;
+    if(col.a>0.) x=mix(x,i<${MINI}?at(T,i,ivec2(6,5),dx,dy):i<${POOL}?at(S,i-${MINI},ivec2(12,10),dx,dy):at(Q,i-${POOL},ivec2(6,5),dx,dy),col.a);
     o=vec4(mix(N,x*(1.+g*.12),clamp(k,0.,1.)),1); }`);
 const lines = prog(`layout(location=0) in vec3 a; layout(location=1) in vec3 b; layout(location=2) in vec2 c; uniform mat4 V; uniform vec3 eye; uniform float far; out float s; out float k; out float r;
   void main(){ s=float(gl_VertexID)/20.; vec3 m=(a+b)*.5*.86+vec3(0,-.6,0); vec3 w=mix(mix(a,m,s),mix(m,b,s),s); gl_Position=V*vec4(w,1); k=c.x*exp(-pow(max(0.,distance(eye,w)-far*.35)/far,1.4)*1.3); r=c.y; }`, `
@@ -105,22 +118,37 @@ const buf = (n, layout) => {
 };
 const TRAIL = 60, cardBuf = buf(P.length, [4, 4, 4]), lineBuf = buf(edges.length + TRAIL, [3, 3, 2]), none = gl.createVertexArray();
 
-// thumbnails: contact sheets in one texture array, then more layers filled one picture at a time
-const small = Math.min(innerWidth, innerHeight) < 700, TW = small ? 1260 : 1680, TH = small ? 1050 : 1400, LAYERS = Math.ceil((P.at(-1).slot + 1) / 30), arr = gl.createTexture();
-gl.bindTexture(gl.TEXTURE_2D_ARRAY, arr); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 4, gl.RGBA8, TW, TH, LAYERS);
-gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, w, gl.CLAMP_TO_EDGE);
-const sheets = Promise.all([...Array(SHEETS).keys()].map(async i => {
-  const im = await createImageBitmap(await (await fetch(`thumb/${two(i)}.webp`)).blob(), { resizeWidth: TW, resizeHeight: TH, resizeQuality: 'high' });
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, arr); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, TW, TH, 1, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); im.close(); P.forEach(p => { if ((p.slot / 30 | 0) === i) p.have = .001; });
-})).catch(e => console.error(e));
-[...Array(LAYERS - SHEETS).keys()].forEach(async i => {
-  const z = SHEETS + i, L = P.filter(p => (p.slot / 30 | 0) === z), C = TW / 6;
-  const ims = await Promise.all(L.map(async p => { try { return await createImageBitmap(await (await fetch(p.own + '-s.webp')).blob(), { resizeWidth: Math.round(C * Math.min(1, p.r)), resizeHeight: Math.round(C * Math.min(1, 1 / p.r)), resizeQuality: 'high' }); } catch (e) { console.error(e); } }));
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, arr);
-  ims.forEach((im, j) => { if (!im) return; const k = L[j].slot % 30; gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, k % 6 * C, (k / 6 | 0) * C, z, im.width, im.height, 1, gl.RGBA, gl.UNSIGNED_BYTE, im); im.close(); L[j].have = .001; });
-  gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-});
+// thumbnails, in three texture arrays: contact sheets of the first photographs, sheets of small ones for the rest,
+// and a pool of larger ones, filled with whichever of the rest are big on screen
+const small = Math.min(innerWidth, innerHeight) < 700, TW = small ? 1260 : 1680, TH = small ? 1050 : 1400, SW = small ? 1080 : 1680, SH = small ? 900 : 1400;
+const layers = (unit, w, h, n) => {
+  const t = gl.createTexture(), A = { t, unit, wait: [] }; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 4, gl.RGBA8, w, h, Math.max(1, n));
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, gl.CLAMP_TO_EDGE);
+  // a picture shows once the smaller copies of its layer are made, which `settle` does for several at a time
+  A.put = (im, x, y, z, then) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, x, y, z, im.width, im.height, 1, gl.RGBA, gl.UNSIGNED_BYTE, im); im.close(); A.wait.push(then); };
+  A.settle = () => { if (!A.wait.length) return; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); A.wait.splice(0).forEach(f => f()); };
+  return A;
+};
+const rest = P.filter(p => p.own), onSheet = Map.groupBy ? Map.groupBy(rest.filter(p => p.slot >= 0), p => (p.slot - MINI) / 120 | 0) : rest.filter(p => p.slot >= 0).reduce((m, p) => { const k = (p.slot - MINI) / 120 | 0; m.has(k) ? m.get(k).push(p) : m.set(k, [p]); return m; }, new Map());
+const CELLS = rest.length ? small ? 90 : 180 : 0, arr = layers(0, TW, TH, SHEETS), minis = layers(2, SW, SH, Math.max(0, ...onSheet.keys()) + 1), pool = layers(3, TW, TH, CELLS / 30);
+const sheet = async (A, url, w, h, z, L) => { const im = await createImageBitmap(await (await fetch(url)).blob(), { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' }); A.put(im, 0, 0, z, () => L.forEach(p => { p.thumb = true; p.have ||= .001; })); };
+const sheets = Promise.all([...Array(SHEETS).keys()].map(i => sheet(arr, `thumb/${two(i)}.webp`, TW, TH, i, P.slice(i * 30, i * 30 + 30).filter(p => !p.own)))).catch(e => console.error(e));
+sheets.then(async () => { for (const [i, L] of onSheet) await sheet(minis, `mini/${two(i)}.webp?${L.length}`, SW, SH, i, L).catch(e => console.error(e)); });
+// the pool: called a few times a second
+const cells = Array(CELLS).fill(null); let loading = 0;
+const sharpen = () => {
+  const px = canvas.height / (2 * TAN), big = [];
+  rest.forEach(p => { const s = sc[p.n]; if (!s || p.dim < .3 || s[0] < -80 || s[0] > W + 80 || s[1] < -80 || s[1] > H + 80) return; const d = px * p.size * Math.max(p.w1, p.h1) / s[2]; if (d > SW / 12 * 1.15) big.push([d, p]); });
+  const want = new Set(big.sort((a, b) => b[0] - a[0]).slice(0, CELLS).map(b => b[1]));
+  for (const p of want) {
+    if (loading > 7) break; if (p.cell >= 0 || p.lost) continue;
+    let k = cells.indexOf(null); if (k < 0) k = cells.findIndex(o => !want.has(o) && o.sharp); if (k < 0) break;
+    const o = cells[k]; if (o) { o.cell = -1; o.sharp = false; if (!o.thumb) o.have = 0; }
+    cells[k] = p; p.cell = k; loading++; const C = TW / 6;
+    fetch(p.own + '-s.webp').then(r => { if (!r.ok) throw Error(r.status); return r.blob(); }).then(b => createImageBitmap(b, { resizeWidth: Math.round(C * Math.min(1, p.r)), resizeHeight: Math.round(C * Math.min(1, 1 / p.r)), resizeQuality: 'high' }))
+      .then(im => pool.put(im, k % 6 * C, (k % 30 / 6 | 0) * C, k / 30 | 0, () => { p.sharp = true; p.have ||= .001; })).catch(e => { console.error(e); cells[k] = null; p.cell = -1; p.lost = true; }).finally(() => loading--);
+  }
+};
 
 // full-size photographs, a handful kept at a time
 const file = p => p.own ? p.own + '.webp' : p.walk >= 0 ? `walk/${two(p.walk)}.webp` : null; // null: in a full/ sheet
@@ -146,12 +174,12 @@ const load = p => {
 
 // ---- where you are
 const FOV = 50 * Math.PI / 180, TAN = Math.tan(FOV / 2);
-let W = 1, H = 1, asp = 1, mode = 'web', ring = null, sort = 'date', wallH = 0;
+let W = 1, H = 1, asp = 1, mode = 'web', ring = null, sort = 'date', wallH = 0, around = 21, tilt = .35;
 let inside = null, onward = null, f = 0, goal = 0, fly = null, enter = 0, trail = [], branches = [], hover = null, seenAt = 0;
 const cam = { flat: 0, off: 0, yaw: .5, pitch: .12, dist: 74, at: [0, 0, 0], y: 0 }, want = { yaw: .5, pitch: .12, dist: 74, at: [0, 0, 0], y: 0 };
 let pose = null, set = null, wallList = [], touched = 0, outBox = null;
 const size = () => { const d = Math.min(devicePixelRatio || 1, small ? 2 : 1.75); W = innerWidth; H = innerHeight; asp = W / H; canvas.width = W * d; canvas.height = H * d; if (mode === 'wall') hang(); if (mode === 'ring') gather(ring); };
-const wide = () => (asp > 1.3 ? 66 : 60) * Math.max(1, .95 / asp);
+const wide = () => (asp > 1.3 ? 66 : 60) * ROOM * Math.max(1, .95 / asp);
 const dirOf = (yaw, pitch) => [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
 // a pose is an eye point and the direction looked from (target = eye - dir)
 const free = () => { const d = dirOf(cam.yaw, cam.pitch); return { eye: cam.at.map((v, i) => v + d[i] * cam.dist), yaw: cam.yaw, pitch: cam.pitch }; };
@@ -176,11 +204,14 @@ const web = () => {
 };
 // one hub gathered into a ring, with you at its center
 const gather = h => {
-  mode = 'ring'; ring = h; const L = h.of, rows = L.length > 44 ? 4 : L.length > 18 ? 3 : L.length > 6 ? 2 : 1, hh = rows === 1 ? 7.5 : rows === 2 ? 5.6 : rows === 3 ? 4.5 : 3.7, gap = .9, R = 21;
+  mode = 'ring'; ring = h; const L = h.of, gap = .9; let rows = L.length > 44 ? 4 : L.length > 18 ? 3 : L.length > 6 ? 2 : 1, hh = rows === 1 ? 7.5 : rows === 2 ? 5.6 : rows === 3 ? 4.5 : 3.7, R = 21;
+  // too many for that ring: a larger one, taller too
+  const long = L.reduce((s, p) => s + p.r * hh + gap, 0); if (long > rows * 6.2 * R) { rows = Math.max(4, Math.round(Math.sqrt(long * 1.5 / (6.2 * (hh + gap))))); R = Math.max(21, long / rows / 6.2 * 1.02); }
+  around = R; tilt = Math.max(.35, Math.atan(rows * (hh + gap) / 2 / R) - .2);
   const w = L.reduce((s, p) => s + p.r * hh + gap, 0) / rows; let row = 0, x = 0; const lay = [[]];
   L.forEach(p => { if (x > w * (row + 1) && row < rows - 1) lay[++row] = []; lay[row].push(p); x += p.r * hh + gap; });
   lay.forEach((q, i) => { const tot = q.reduce((s, p) => s + p.r * hh + gap, 0), squeeze = Math.min(1, 6.2 * R / tot); let a = -tot / 2; for (const p of q) { const c = (a + (p.r * hh + gap) / 2) * squeeze / R; a += p.r * hh + gap; p.to = [Math.sin(c) * R, ((rows - 1) / 2 - i) * (hh + gap), -Math.cos(c) * R]; p.sizeTo = hh / p.h1 * squeeze; p.dimTo = 1; } });
-  const on = new Set(L); for (const p of P) if (!on.has(p)) { const l = Math.hypot(...p.web) || 1; p.to = p.web.map(v => v / l * (62 + l)); p.dimTo = .35; }
+  const on = new Set(L); for (const p of P) if (!on.has(p)) { const l = Math.hypot(...p.web) || 1; p.to = p.web.map(v => v / l * (R + 41 + l)); p.dimTo = .35; }
   for (const o of hubs) o.to = o === h ? [0, -11, 0] : o.web.map(v => v * 2.6);
   want.at = [0, 0, 0]; want.dist = .1; want.yaw = turn(want.yaw, 0) ; want.pitch = 0; nav();
 };
@@ -237,7 +268,7 @@ const stepIn = p => { if (fly) return; hover = null; set = mode === 'ring' && ri
 const leave = (slow = 1.9) => {
   if (!inside) return; const p = inside; onward = null; f = goal = 0; document.body.classList.remove('move');
   if (mode === 'web') { want.at = p.web.map(v => v * .55); want.dist = Math.max(30, wide() * .8); }
-  if (mode === 'ring') { if (!ring.of.includes(p) && !set.free) gather(set.hub); if (mode === 'ring' && ring.of.includes(p)) { want.yaw = turn(want.yaw, Math.atan2(-p.to[0], -p.to[2])); } }
+  if (mode === 'ring') { if (!ring.of.includes(p) && !set.free) gather(set.hub); if (mode === 'ring' && ring.of.includes(p)) { want.yaw = turn(want.yaw, Math.atan2(-p.to[0], -p.to[2])); want.pitch = clamp(Math.atan(-p.to[1] / around), -tilt, tilt); } }
   if (mode === 'wall') want.at[1] = p.to[1];
   Object.assign(cam, { at: [...want.at], dist: want.dist, yaw: want.yaw, pitch: want.pitch });
   fly = { t: 0, dir: -1, s: slow, p, yaw: cam.yaw, pitch: cam.pitch }; inside = null; show(); canvas.focus({ preventScroll: true });
@@ -285,7 +316,7 @@ canvas.addEventListener('pointermove', e => {
   if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(pinch / d); pinch = d; return; }
   if (moved > 6) canvas.classList.add('drag');
   if (mode === 'wall') return pan(-dy / H * 2 * TAN * want.dist);
-  const s = mode === 'ring' ? .0022 : .005; want.yaw += (mode === 'ring' ? 1 : -1) * dx * s; if (mode === 'ring') want.yaw -= 0; want.pitch = clamp(want.pitch + (mode === 'ring' ? -1 : 1) * -dy * -s, mode === 'ring' ? -.35 : -1.1, mode === 'ring' ? .35 : 1.1);
+  const s = mode === 'ring' ? .0022 : .005; want.yaw += (mode === 'ring' ? 1 : -1) * dx * s; if (mode === 'ring') want.yaw -= 0; want.pitch = clamp(want.pitch + (mode === 'ring' ? -1 : 1) * -dy * -s, mode === 'ring' ? -tilt : -1.1, mode === 'ring' ? tilt : 1.1);
 });
 const up = e => {
   if (!pts.delete(e.pointerId)) return; pinch = 0; canvas.classList.remove('drag'); if (pts.size || e.type === 'pointercancel') return;
@@ -350,7 +381,7 @@ const project = p => { const w = M[3] * p[0] + M[7] * p[1] + M[11] * p[2] + M[15
 const pick = (x, y, slack = 4) => { let best = null, bd = 1e9; P.forEach((p, i) => { const s = sc[i]; if (!s || p.dim < .3 && mode !== 'web') return; const k = H / (2 * TAN * s[2]) * p.size / 2, dx = Math.abs(x - s[0]) - p.w1 * k, dy = Math.abs(y - s[1]) - p.h1 * k; if (dx < slack && dy < slack && s[2] < bd && (mode !== 'ring' || ring.of.includes(p))) { bd = s[2]; best = p; } }); return best; };
 const near = (o, k, to, r) => { o[k] += (to - o[k]) * r; };
 
-let last = performance.now(), idle = 0;
+let last = performance.now(), idle = 0, tidy = 0;
 const frame = now => {
   requestAnimationFrame(frame);
   const dt = Math.min(.05, (now - last) / 1000), T = now / 1000; last = now; const q = calm ? 1 : 1 - Math.exp(-dt * 3.2), qq = calm ? 1 : 1 - Math.exp(-dt * 6);
@@ -374,18 +405,18 @@ const frame = now => {
   }
 
   gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(.043, .051, .047, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.depthMask(true);
-  const out = enter < 1 || fly; view(pose); sc = P.map(p => project(p.pos));
+  const out = enter < 1 || fly; view(pose); sc = P.map(p => project(p.pos)); if (now - tidy > 250) { tidy = now; for (const A of [arr, minis, pool]) A.settle(); if (out && !fly) sharpen(); }
   if (out) {
     const free0 = !inside && !fly && !intro; hover = free0 && !pts.size && px >= 0 && document.elementFromPoint(px, py) === canvas ? pick(px, py) : null; canvas.classList.toggle('hit', !!hover);
-    const focus = hotHub && free0 ? hotHub : null, far = mode === 'wall' ? 300 : mode === 'ring' ? 70 : Math.max(52, cam.dist * 1.5);
+    const focus = hotHub && free0 ? hotHub : null, far = mode === 'wall' ? 300 : mode === 'ring' ? 70 * around / 21 : Math.max(52, cam.dist * 1.5);
     P.forEach((p, i) => {
       const lit = hover ? p === hover || p.ties.some(h => hover.ties.includes(h)) : focus ? focus.of.includes(p) : true;
       near(p, 'dim', p.dimTo * (lit ? 1 : .32), qq); near(p, 'glow', p === hover ? 1 : 0, qq); near(p, 'size', (mode === 'web' ? 1 : p.dimTo === 1 ? p.sizeTo || 1 : 1) * (p === hover ? 1.08 : 1), q);
       const d = Math.hypot(p.pos[0] - pose.eye[0], p.pos[1] - pose.eye[1], p.pos[2] - pose.eye[2]), s = p.size * (fly && (p === inside || p === fly.p) ? mix(p.size, 1, fly.dir > 0 ? ease(fly.t) : 1 - ease(fly.t)) / p.size : fly || mode === 'web' ? smooth(1, 5, d) : 1);
-      const j = i * 12, D = cardBuf.d; D[j] = p.pos[0]; D[j + 1] = p.pos[1] + (calm || mode === 'wall' ? 0 : Math.sin(T * .5 + i) * .12 * (inside || fly ? 0 : 1)); D[j + 2] = p.pos[2]; D[j + 3] = p.slot; D[j + 4] = p.w1 * s; D[j + 5] = p.h1 * s; D[j + 6] = p.dim; D[j + 7] = p.glow; D[j + 8] = p.rgb[0]; D[j + 9] = p.rgb[1]; D[j + 10] = p.rgb[2]; if (p.have) p.have = Math.min(1, p.have + dt * 1.2); D[j + 11] = p.have;
+      const j = i * 12, D = cardBuf.d; D[j] = p.pos[0]; D[j + 1] = p.pos[1] + (calm || mode === 'wall' ? 0 : Math.sin(T * .5 + i) * .12 * (inside || fly ? 0 : 1)); D[j + 2] = p.pos[2]; D[j + 3] = p.sharp ? POOL + p.cell : p.slot; D[j + 4] = p.w1 * s; D[j + 5] = p.h1 * s; D[j + 6] = p.dim; D[j + 7] = p.glow; D[j + 8] = p.rgb[0]; D[j + 9] = p.rgb[1]; D[j + 10] = p.rgb[2]; if (p.have) p.have = Math.min(1, p.have + dt * 1.2); D[j + 11] = p.have;
     });
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.useProgram(cards.p); gl.uniformMatrix4fv(cards.u.V, false, M); gl.uniform3fv(cards.u.eye, pose.eye); gl.uniform1f(cards.u.far, far); near(cam, 'flat', mode === 'wall' && !inside && !(fly && fly.dir > 0) ? 1 : 0, q); gl.uniform1f(cards.u.flatten, cam.flat);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, arr); gl.uniform1i(cards.u.T, 0);
+    for (const [A, u] of [[arr, 'T'], [minis, 'S'], [pool, 'Q']]) { gl.activeTexture(gl.TEXTURE0 + A.unit); gl.bindTexture(gl.TEXTURE_2D_ARRAY, A.t); gl.uniform1i(cards.u[u], A.unit); }
     gl.bindVertexArray(cardBuf.va); gl.bindBuffer(gl.ARRAY_BUFFER, cardBuf.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, cardBuf.d); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, P.length);
 
     const D = lineBuf.d; let n = 0; const put = (a, b, al, r) => { D.set(a, n * 8); D.set(b, n * 8 + 3); D[n * 8 + 6] = al; D[n * 8 + 7] = r; n++; };
@@ -424,5 +455,6 @@ else {
   await Promise.all([ready, sheets]).catch(() => {}); $('#title').classList.add('on');
   setTimeout(() => { if (!intro) return; leave(4); want.at = [0, 0, 0]; want.dist = wide(); cam.at = [0, 0, 0]; cam.dist = wide(); setTimeout(() => { endIntro(); trail = []; }, 2800); }, 2400);
 }
-window.ficht = { P, hubs, get state() { return { mode, inside: inside?.c, f, goal, fly: !!fly, enter, trail: trail.length }; } };
+{ const n = $('#maudslay'); if (n && hub.Maudslay) n.textContent = hub.Maudslay.of.length; }
+window.ficht = { P, hubs, cells, get state() { return { mode, inside: inside?.c, f, goal, fly: !!fly, enter, trail: trail.length }; } };
 })();
