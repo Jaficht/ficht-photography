@@ -1,6 +1,6 @@
 """Bring new Instagram posts onto the site.
 
-  instagram.py sync   add posts newer than "since" in instagram.json
+  instagram.py sync   add posts newer than "since" in instagram.json, and photographs from stories newer than "stories"
   instagram.py fill   also add photographs missing from posts already on the site
 
 Reads the access token from IG_TOKEN. Run by .github/workflows/instagram.yml.
@@ -103,6 +103,17 @@ def new_posts(since):
         if not fresh:
             break
     return sorted(found.values(), key=lambda m: m['t'])
+
+
+def new_stories(since):
+    """Stories after `since`, oldest first. Instagram only lists them for the 24 hours they are up."""
+    page = api(f'{ACCOUNT}/stories', limit=100, fields='id,shortcode,caption,media_type,media_url,timestamp')
+    found = page.get('data', [])
+    for m in found:
+        m['t'] = int(datetime.strptime(m['timestamp'], '%Y-%m-%dT%H:%M:%S%z').timestamp())
+        m['shortcode'] = m.get('shortcode') or f'story-{m["id"]}'
+    print(len(found), 'stories up,', sum(m['media_type'] == 'IMAGE' for m in found), 'of them photographs')
+    return sorted((m for m in found if m['t'] > since), key=lambda m: m['t'])
 
 
 def pictures(m):
@@ -258,10 +269,22 @@ def pack(store):
         sheet.save(MINI / f'{n:02}.webp', 'WEBP', quality=78, method=6)
 
 
+def add_story(m, known, pool):
+    """Save a story's photograph, unless the site has that picture already. Returns its line, or nothing."""
+    lines = add(m, pictures(m), None, pool)
+    with Image.open(PICS / f'{m["shortcode"]}-s.webp') as im:
+        mark = sketch(im)
+    if any(same(mark, x) for x in known):
+        return []  # its files are cleared away at the end of the run
+    known.append(mark)
+    lines[0]['w'] = 'story'  # so the search bar can find them
+    return lines
+
+
 def save(store):
     """One photograph per line, so captions are easy to edit by hand."""
     lines = ',\n'.join(json.dumps(p, ensure_ascii=False, separators=(',', ':')) for p in store['photos'])
-    STORE.write_text(f'{{"since":{store["since"]},"photos":[\n{lines}{chr(10) if lines else ""}]}}\n', encoding='utf-8')
+    STORE.write_text(f'{{"since":{store["since"]},"stories":{store.get("stories", 0)},"photos":[\n{lines}{chr(10) if lines else ""}]}}\n', encoding='utf-8')
 
 
 def sync(fill=False):
@@ -283,6 +306,23 @@ def sync(fill=False):
                     break
                 print('added', m['shortcode'], len(urls))
             store['since'] = m['t']
+        try:
+            stories, known = new_stories(store.get('stories', 0)), None
+        except (SystemExit, Exception) as e:  # posts are still saved
+            failed.append(f'stories: {e}')
+            stories = []
+        for m in stories:
+            if pictures(m) and m['shortcode'] not in leads:
+                try:
+                    if known is None:
+                        known = [shown(p, number.get(p['id'])) for p in first + store['photos']]
+                    new = add_story(m, known, pool)
+                except Exception as e:
+                    failed.append(f'story {m["shortcode"]}: {type(e).__name__}: {e}')
+                    break
+                store['photos'] += new
+                print('added story' if new else 'already on the site: story', m['shortcode'])
+            store['stories'] = m['t']
         if fill:
             full = {p['id'].split('.')[0] for p in store['photos'] if '.' in p['id']}
             want, found = {c for c, p in leads.items() if c not in full and p['n'] > 1}, {}
