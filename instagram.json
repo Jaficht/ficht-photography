@@ -1742,7 +1742,7 @@
 {"id":"DhY1r1NGIRm.7","r":1.502,"l":0.284,"h":0.062,"lo":0.075,"hi":0.639,"k":"#5a4335","i":1740,"s":["Low sun","Trees"],"w":"tall pine trees, golden light, long shadows, tree stumps, forest floor, winter"},
 {"id":"DhY1r1NGIRm.8","r":1.502,"l":0.47,"h":0.04,"lo":0.137,"hi":0.871,"k":"#817571","i":1741,"s":["Open sky","Trees"],"w":"oak tree, orange leaves, large trunk, pine trees, field, pink clouds, winter"},
 {"id":"DhY1r1NGIRm.9","r":1.502,"l":0.334,"h":0.394,"lo":0.114,"hi":0.686,"k":"#535654","i":1742,"s":["Trees"],"w":"row of bare trees, stone wall, fallen leaves, grass, sunset clouds, evergreens, winter"},
-{"id":"DhY1t7eAw4E","c":"","p":"","d":"December 2026","t":1798237312,"n":1,"r":0.562,"l":0.324,"h":0.774,"lo":0.098,"hi":0.643,"k":"#545254","g":"","s":[],"w":"story","i":1743},
-{"id":"DhY1xSyA_gI","c":"","p":"","d":"December 2026","t":1798237339,"n":1,"r":0.562,"l":0.411,"h":0.059,"lo":0.149,"hi":0.706,"k":"#72665f","g":"","s":[],"w":"story","i":1744},
-{"id":"DhY10uJAQBZ","c":"","p":"","d":"December 2026","t":1798237367,"n":1,"r":0.562,"l":0.51,"h":0.735,"lo":0.176,"hi":0.816,"k":"#838186","g":"","s":[],"w":"story","i":1745}
+{"id":"DhY1t7eAw4E","c":"","p":"","d":"December 2026","t":1798237312,"n":1,"r":0.562,"l":0.324,"h":0.774,"lo":0.098,"hi":0.643,"k":"#545254","g":"Maudslay","s":["Low sun","Trees"],"w":"story, white birch trees, woods, golden light, tall grass, fallen leaves, clouds, winter","i":1743},
+{"id":"DhY1xSyA_gI","c":"","p":"","d":"December 2026","t":1798237339,"n":1,"r":0.562,"l":0.411,"h":0.059,"lo":0.149,"hi":0.706,"k":"#72665f","g":"Maudslay","s":["Harbors and rivers","Low sun","Trees"],"w":"story, large bare tree, river, sunset, golden sky, stone paving, pine trees, winter","i":1744},
+{"id":"DhY10uJAQBZ","c":"","p":"","d":"December 2026","t":1798237367,"n":1,"r":0.562,"l":0.51,"h":0.735,"lo":0.176,"hi":0.816,"k":"#838186","g":"Maudslay","s":["Open sky","Trees"],"w":"story, oak tree, orange leaves, large trunk, field, pink clouds, blue sky, winter","i":1745}
 ]}
