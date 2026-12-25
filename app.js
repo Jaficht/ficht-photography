@@ -45,6 +45,19 @@ const edges = P.filter(p => !p.of).flatMap(p => p.ties.map(h => ({ p, h, a: 0 })
 const rank = (a, b) => (a.walk < 0) - (b.walk < 0) || a.walk - b.walk || b.t - a.t;
 hubs.forEach(h => h.of.sort(rank));
 
+// ---- search: every word typed must be in a photograph's caption, place, date, subjects or description. An unfinished word matches by how it begins
+const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['’]/g, ''), split = s => plain(s).match(/[\p{L}\p{N}]+/gu) || [];
+const SKIP = new Set(['a', 'an', 'and', 'at', 'by', 'in', 'of', 'on', 'the', 'to', 'with']);
+// other ways to ask for something: these come after the photographs that match as typed
+const ALSO = { autumn: ['fall'], fall: ['autumn'], beach: ['sea'], ocean: ['sea'], sea: ['ocean'], sunset: ['low sun'], sunrise: ['low sun'], night: ['after dark'], fog: ['mist'], foggy: ['mist', 'fog'], mist: ['fog'], misty: ['mist', 'fog'], bw: ['black white'], monochrome: ['black white'], nyc: ['new york'], manhattan: ['new york'], xmas: ['christmas'], forest: ['woods', 'trees'], woods: ['forest', 'trees'], animal: ['birds animals'], bird: ['birds animals'], water: ['sea', 'river', 'harbor'], city: ['cities'], town: ['towns'], boat: ['ship', 'sailboat'], street: ['road'], road: ['street'] };
+P.forEach(p => p.words = [...new Set(split([p.c, p.p, p.d, p.g, ...p.s, p.w || ''].join(' ')))]);
+const seek = q => {
+  let L = split(q); const kept = L.filter(w => !SKIP.has(w)); if (kept.length) L = kept;
+  const ends = /^(s|es|y|gy|ny|ing|ed)?$/, whole = {}, is = (p, w) => p.words.some(x => x.startsWith(w) && ends.test(x.slice(w.length))), has = (p, w) => (whole[w] ??= P.some(p => p.words.includes(w) || p.words.includes(w + 's'))) ? is(p, w) : p.words.some(x => x.startsWith(w)), one = w => w.length < 4 || !/[^s]s$/.test(w) ? w : w.length > 4 && w.endsWith('ies') ? w.slice(0, -3) + 'y' : w.replace(/((ch|sh|x|ss|bus)(?=es$))?e?s$/, (m, k) => k ? k : m === 'es' ? 'e' : '');
+  const near = L.map(w => ALSO[w] || ALSO[one(w)] || []);
+  return P.flatMap(p => { let tier = 0; for (let i = 0; i < L.length; i++) { if (has(p, one(L[i]))) continue; if (!near[i].some(s => s.split(' ').every(w => has(p, w)))) return []; tier = 1; } p.tier = tier; return [p]; });
+};
+
 // ---- the web: a small force simulation, the same every visit. The rest of a post hangs around its first photograph
 const ROOM = Math.max(1, Math.cbrt(P.length / 250) * .8); // more photographs, more space
 {
@@ -174,7 +187,7 @@ const load = p => {
 
 // ---- where you are
 const FOV = 50 * Math.PI / 180, TAN = Math.tan(FOV / 2);
-let W = 1, H = 1, asp = 1, mode = 'web', ring = null, sort = 'date', wallH = 0, around = 21, tilt = .35;
+let W = 1, H = 1, asp = 1, mode = 'web', ring = null, sort = 'date', wallH = 0, around = 21, tilt = .35, found = null; // found: { q, list } while the wall shows a search
 let inside = null, onward = null, f = 0, goal = 0, fly = null, enter = 0, trail = [], branches = [], hover = null, seenAt = 0;
 const cam = { flat: 0, off: 0, yaw: .5, pitch: .12, dist: 74, at: [0, 0, 0], y: 0 }, want = { yaw: .5, pitch: .12, dist: 74, at: [0, 0, 0], y: 0 };
 let pose = null, set = null, wallList = [], touched = 0, outBox = null;
@@ -188,23 +201,25 @@ const turn = (a, b) => { let d = (b - a) % 6.28318; if (d > 3.14159) d -= 6.2831
 const between = (a, b, t) => ({ eye: a.eye.map((v, i) => mix(v, b.eye[i], t)), yaw: mix(a.yaw, turn(a.yaw, b.yaw), t), pitch: mix(a.pitch, b.pitch, t) });
 
 const nav = () => {
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', mode === 'wall' ? 'wall' in b.dataset : mode === 'ring' && b.dataset.hub === ring.name));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', mode === 'wall' ? 'wall' in b.dataset && !found : mode === 'ring' && b.dataset.hub === ring.name));
   document.querySelectorAll('#sort button').forEach(b => { b.classList.toggle('on', b.dataset.s === sort); b.setAttribute('aria-pressed', b.dataset.s === sort); });
   $('#sort').hidden = mode !== 'wall'; $('#index').hidden = $('#zoom').hidden = mode !== 'web'; requestAnimationFrame(() => outBox = $('#out').getBoundingClientRect()); $('#out').classList.toggle('wall', mode === 'wall'); $('#all').hidden = mode === 'web';
   if (mode === 'web') say('And some more.', 'Scroll into any photograph, or pick a place or a subject.');
   if (mode === 'ring') say(ring.name, `${ring.of.length} photographs around you. Scroll into any one.`);
-  if (mode === 'wall') say('The archive', `${P.length} photographs. Scroll down for more.`);
+  if (mode === 'wall' && !found) say('The archive', `${P.length} photographs. Scroll down for more.`);
+  if (found) { const n = found.list.length; say(`“${found.q}”`, n ? `${n} photograph${n > 1 ? 's' : ''}.${wallH > 2 * want.dist * TAN ? ' Scroll down for more.' : ''}` : 'Nothing found. Try one simple word, like bridge, snow or lantern.'); }
+  $('#sort').hidden ||= !!found && found.list.length < 2; if (!found && $('#q').value) $('#q').value = '';
 };
 const show = () => { $('#out').classList.toggle('off', !!inside || intro); $('#in').classList.toggle('off', !inside || intro); $('#zoom').classList.toggle('off', !!inside || intro); $('#turn').classList.toggle('off', intro || mode !== 'ring' && !inside);
   $('#prev').ariaLabel = inside ? 'Previous photograph' : 'Look left'; $('#fwd').ariaLabel = inside ? 'Next photograph' : 'Look right';
-  $('#back').textContent = mode === 'web' ? 'All photographs' : mode === 'wall' ? 'Back to the archive' : `Back to ${(set?.hub && !set.free && !ring.of.includes(inside) ? set.hub : ring).name}`; if (!inside) whole(false); sync(); $('#shade').classList.remove('off'); };
+  $('#back').textContent = mode === 'web' ? 'All photographs' : mode === 'wall' ? found ? 'Back to the search' : 'Back to the archive' : `Back to ${(set?.hub && !set.free && !ring.of.includes(inside) ? set.hub : ring).name}`; if (!inside) whole(false); sync(); $('#shade').classList.remove('off'); };
 const web = () => {
-  mode = 'web'; ring = null; P.forEach(p => { p.to = p.web; p.dimTo = 1; }); hubs.forEach(h => { h.to = h.web; });
+  mode = 'web'; ring = found = null; P.forEach(p => { p.to = p.web; p.dimTo = 1; }); hubs.forEach(h => { h.to = h.web; });
   want.at = [0, 0, 0]; want.dist = wide(); want.pitch = .12; nav();
 };
 // one hub gathered into a ring, with you at its center
 const gather = h => {
-  mode = 'ring'; ring = h; const L = h.of, gap = .9; let rows = L.length > 44 ? 4 : L.length > 18 ? 3 : L.length > 6 ? 2 : 1, hh = rows === 1 ? 7.5 : rows === 2 ? 5.6 : rows === 3 ? 4.5 : 3.7, R = 21;
+  mode = 'ring'; ring = h; found = null; const L = h.of, gap = .9; let rows = L.length > 44 ? 4 : L.length > 18 ? 3 : L.length > 6 ? 2 : 1, hh = rows === 1 ? 7.5 : rows === 2 ? 5.6 : rows === 3 ? 4.5 : 3.7, R = 21;
   // too many for that ring: a larger one, taller too
   const long = L.reduce((s, p) => s + p.r * hh + gap, 0); if (long > rows * 6.2 * R) { rows = Math.max(4, Math.round(Math.sqrt(long * 1.5 / (6.2 * (hh + gap))))); R = Math.max(21, long / rows / 6.2 * 1.02); }
   around = R; tilt = Math.max(.35, Math.atan(rows * (hh + gap) / 2 / R) - .2);
@@ -217,13 +232,16 @@ const gather = h => {
 };
 // the archive: justified rows on one long wall
 const hang = () => {
-  mode = 'wall'; ring = null; const by = { date: (a, b) => b.t - a.t, light: (a, b) => b.l - a.l, color: (a, b) => a.h - b.h || b.l - a.l }[sort], L = [...P].sort(by);
+  mode = 'wall'; ring = null; const tier = (a, b) => found && sort === 'date' ? a.tier - b.tier : 0, by = { date: (a, b) => b.t - a.t, light: (a, b) => b.l - a.l, color: (a, b) => a.h - b.h || b.l - a.l }[sort], L = [...(found ? found.list : P)].sort((a, b) => tier(a, b) || by(a, b));
+  if (found) { const on = new Set(L); for (const p of P) if (!on.has(p)) { p.to = [p.web[0] * 2, p.web[1] * 2, -140]; p.dimTo = 0; } }
   const span = asp < .8 ? 17 : asp < 1.3 ? 34 : 52, hh = asp < .8 ? 5.4 : 7.4, gap = .7; let y = 0, row = [], sum = 0;
   const flush = full => { const h = full ? (span - gap * (row.length - 1)) / sum : hh; let x = -span / 2; for (const p of row) { p.to = [x + p.r * h / 2, -y - h / 2, 0]; p.sizeTo = h / p.h1; p.dimTo = 1; x += p.r * h + gap; } y += h + gap; row = []; sum = 0; };
   for (const p of L) { row.push(p); sum += p.r; if (sum * hh + gap * (row.length - 1) >= span) flush(true); } if (row.length) flush(false);
   wallH = y; wallList = L; hubs.forEach(h => { h.to = h.web.map((v, i) => i === 2 ? v - 70 : v * 2); });
   const margin = asp < 1.3 ? 0 : .22; want.dist = span * 1.07 / (1 - margin) / (2 * TAN * asp); const shift = -span * margin / (1 - margin) / 2; want.yaw = turn(want.yaw, 0); want.pitch = 0; const half = want.dist * TAN; want.at = [shift, clamp(want.at[1], -y + half * .7, -half * .72), 0]; nav();
 };
+// the search bar: the wall, with only what matches
+const search = q => { q = q.trim(); if (!split(q).length) return found && go(web); if (found?.q === q && !inside) return; const box = $('#q'), typing = document.activeElement === box; go(() => { found = { q, list: seek(q) }; if (!typing) box.value = q; want.at[1] = 0; hang(); }); if (typing) box.focus({ preventScroll: true }); };
 const go = fn => { endIntro(); if (inside) leave(); fn(); show(); };
 
 // ---- which photographs a photograph leads to
@@ -264,7 +282,7 @@ const arrive = p => {
   $('#next').replaceChildren(...branches.map(b => { const e = document.createElement('button'), i = document.createElement('i'); thumb(i, b.p); e.append(i, b.label); e.setAttribute('aria-label', `${b.label}: ${b.p.c || b.p.g || 'Untitled'}`); e.onclick = () => walkTo(b.p, b.h); return e; }));
   steps.push(p); ahead = beyond(p); push = 0; load(ahead); branches.forEach(b => load(b.p)); { const L = set.list, k = L.indexOf(p); load(L[(k + 1) % L.length]); load(L[(k - 1 + L.length) % L.length]); } document.body.classList.remove('move');
 };
-const stepIn = p => { if (fly) return; hover = null; set = mode === 'ring' && ring.of.includes(p) ? { hub: ring, name: ring.name, list: ring.of } : mode === 'wall' ? { name: 'the archive', list: wallList } : null; load(p); inside = p; trail.push(p); arrive(p); fly = { t: 0, from: pose, dir: 1, s: 1.9 }; const d = pose.eye.map((v, i) => v - p.pos[i]), l = Math.hypot(...d) || 1; fly.yaw = Math.atan2(d[0], d[2]); fly.pitch = clamp(Math.asin(d[1] / l), -.9, .9); show(); };
+const stepIn = p => { if (fly) return; hover = null; set = mode === 'ring' && ring.of.includes(p) ? { hub: ring, name: ring.name, list: ring.of } : mode === 'wall' ? { name: found ? `“${found.q}”` : 'the archive', list: wallList } : null; load(p); inside = p; trail.push(p); arrive(p); fly = { t: 0, from: pose, dir: 1, s: 1.9 }; const d = pose.eye.map((v, i) => v - p.pos[i]), l = Math.hypot(...d) || 1; fly.yaw = Math.atan2(d[0], d[2]); fly.pitch = clamp(Math.asin(d[1] / l), -.9, .9); show(); };
 const leave = (slow = 1.9) => {
   if (!inside) return; const p = inside; onward = null; f = goal = 0; document.body.classList.remove('move');
   if (mode === 'web') { want.at = p.web.map(v => v * .55); want.dist = Math.max(30, wide() * .8); }
@@ -291,11 +309,11 @@ const whole = async on => {
 };
 
 // the address follows you, so the browser's back button works
-const slug = n => n.toLowerCase().replace(/ /g, '-'), here = () => inside ? `photo-${inside.n + 1}` : mode === 'wall' ? 'archive' : mode === 'ring' ? slug(ring.name) : 'all';
-let syncing = 0; const sync = swap => { clearTimeout(syncing); syncing = setTimeout(() => { if (intro || location.hash === '#' + here()) return; swap ? location.replace('#' + here()) : location.hash = here(); }, 0); };
+const slug = n => n.toLowerCase().replace(/ /g, '-'), here = () => inside ? `photo-${inside.n + 1}` : found ? 'search=' + encodeURIComponent(found.q) : mode === 'wall' ? 'archive' : mode === 'ring' ? slug(ring.name) : 'all';
+let syncing = 0; const sync = swap => { clearTimeout(syncing); syncing = setTimeout(() => { if (intro || location.hash === '#' + here()) return; swap || !inside && found && location.hash.startsWith('#search=') ? location.replace('#' + here()) : location.hash = here(); }, 0); };
 const route = () => {
   const h = location.hash.slice(1); if (!h || h === here()) return; const m = h.match(/^photo-(\d+)$/), p = m && P[m[1] - 1], g = hubs.find(x => slug(x.name) === h);
-  if (p) inside ? walkTo(p, null) : fly ? 0 : stepIn(p); else if (h === 'archive') go(hang); else if (g && !(inside && ring === g)) go(() => gather(g)); else if (inside) leave(); else go(web);
+  if (p) inside ? walkTo(p, null) : fly ? 0 : stepIn(p); else if (h === 'archive') go(() => { found = null; hang(); }); else if (h.startsWith('search=')) { let q = ''; try { q = decodeURIComponent(h.slice(7)); } catch (e) {} search(q); } else if (g && !(inside && ring === g)) go(() => gather(g)); else if (inside) leave(); else go(web);
 };
 addEventListener('hashchange', () => { if (!intro) route(); });
 
@@ -345,6 +363,8 @@ addEventListener('wheel', e => {
   if (push > 40) { push = 0; keepGoing(); } else if (push < -40) { push = 0; retrace(); } // a small nudge is not a step
 }, { passive: false });
 addEventListener('keydown', e => {
+  if (e.target === $('#q')) { if (e.key === 'Escape') { e.preventDefault(); $('#q').value = ''; search(''); canvas.focus({ preventScroll: true }); } return; }
+  if (e.key === '/' && !e.metaKey && !e.ctrlKey && !$('#who').open) { e.preventDefault(); $('#q').focus(); $('#q').select(); return; }
   if ($('#who').open || e.target.closest?.('button') && (e.key === 'Enter' || e.key === ' ')) return;
   if (intro) { endIntro(); if (inside) leave(); return; }
   const k = e.key;
@@ -355,7 +375,8 @@ addEventListener('keydown', e => {
   if (k === 'Enter' && document.activeElement === canvas) { const p = pick(W / 2, H / 2, 1e4); if (p) stepIn(p); }
 });
 document.querySelectorAll('[data-hub]').forEach(b => b.onclick = () => go(() => gather(hub[b.dataset.hub])));
-$('[data-wall]').onclick = () => go(() => { want.at[1] = 0; hang(); });
+$('[data-wall]').onclick = () => go(() => { found = null; want.at[1] = 0; hang(); });
+{ let wait = 0; const box = $('#q'), now = () => { clearTimeout(wait); search(box.value); }; box.oninput = () => { clearTimeout(wait); wait = setTimeout(now, 220); }; $('#find').onsubmit = e => { e.preventDefault(); now(); canvas.focus({ preventScroll: true }); }; $('#find').onclick = () => box.focus(); }
 document.querySelectorAll('#sort button').forEach(b => b.onclick = () => { sort = b.dataset.s; want.at[1] = 0; hang(); });
 $('#home').onclick = $('#all').onclick = () => go(web); $('#back').onclick = () => leave();
 $('#about').onclick = () => $('#who').showModal(); $('#shut').onclick = () => $('#who').close(); $('#who').onclick = e => { if (e.target === e.currentTarget) e.currentTarget.close(); };

@@ -16,6 +16,12 @@ h1,h2{font-weight:300;line-height:1.2;text-wrap:balance}
 header{position:fixed;inset:0 0 auto;z-index:5;display:flex;align-items:center;gap:clamp(12px,2.4vw,32px);padding:10px var(--g);pointer-events:none}
 header button{pointer-events:auto;white-space:nowrap}
 .name{font-size:18px}
+#find{pointer-events:auto;display:flex;align-items:center;gap:8px;flex:0 99 230px;min-width:120px;height:44px;cursor:text}
+#find svg{flex:none;width:19px;height:19px;opacity:.8}
+#q{width:100%;height:32px;padding:0;border:0;border-bottom:1px solid #fff5;border-radius:0;background:none;color:inherit;font:inherit;text-shadow:inherit;outline:0;appearance:none;-webkit-appearance:none;transition:border-color .2s}
+#q::placeholder{color:inherit;opacity:.7}
+#q:hover{border-color:#fff9}#q:focus{border-color:var(--snow)}
+#q::-webkit-search-cancel-button{-webkit-appearance:none;width:18px;height:18px;margin-left:6px;cursor:pointer;opacity:.8;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' stroke='white' stroke-width='1.4'%3E%3Cpath d='m4 4 10 10M14 4 4 14'/%3E%3C/svg%3E") center/contain no-repeat}
 nav{display:flex;gap:clamp(12px,1.8vw,26px);margin-left:auto;overflow-x:auto;scrollbar-width:none}
 nav button{flex:none;opacity:.9}
 nav button:hover,nav .on{opacity:1}
@@ -78,7 +84,8 @@ dialog p{margin-top:18px}
 
 @media(max-width:760px){
   header{flex-wrap:wrap;gap:0 16px}
-  #about{margin-left:auto}
+  #find{flex:1 1 90px;max-width:230px;margin-left:auto}
+  #about{margin-left:0}
   nav{order:3;width:100%;margin:0;justify-content:space-between}
   #top{top:100px;gap:20px}
   #whole{padding:152px 0 24px}
