@@ -15,7 +15,7 @@ if (!gl) { $('#title').className = 'on'; $('#in').className = 'off'; say('', 'Th
 let P;
 try { P = await (await fetch('photos.json')).json(); } catch (e) { say('', 'The photographs did not load. Reload the page to try again.'); return; }
 // added by scripts/instagram.py: each photograph has its own files in ig/ and a small thumbnail on a sheet in mini/.
-// "<post>.2" and so on are the rest of a post (`of`); they share its caption, date, place and subjects
+// "<post>.2" and so on are the rest of a post (`of`); they share its caption and date, and its place and subjects unless they have their own
 const SHEETS = Math.ceil(P.length / 30);
 P.forEach((p, n) => p.slot = n);
 const MINI = 1e4, POOL = 2e4, BW = 'Black and white', lead = Object.fromEntries(P.map(p => [p.id, p]));
@@ -24,7 +24,7 @@ try {
   for (const q of photos) {
     const own = `ig/${q.id}`, slot = q.i >= 0 ? MINI + q.i : -1, of = lead[q.id.split('.')[0]];
     if (!q.id.includes('.')) P.push(lead[q.id] = { ...q, own, slot });
-    else if (of) P.push({ ...q, own, slot, of, c: of.c, p: of.p, d: of.d, t: of.t, g: of.g, s: [...of.s.filter(x => x !== BW), ...(q.h === 9 ? [BW] : [])] });
+    else if (of) P.push({ ...q, own, slot, of, c: of.c, p: of.p, d: of.d, t: of.t, g: q.g ?? of.g, s: q.s ?? [...of.s.filter(x => x !== BW), ...(q.h === 9 ? [BW] : [])] });
   }
 } catch (e) { console.error(e); }
 canvas.setAttribute('aria-label', canvas.getAttribute('aria-label').replace(/\d+/, P.length));

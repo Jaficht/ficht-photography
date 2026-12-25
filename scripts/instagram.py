@@ -158,7 +158,7 @@ def measure(im):
 
 def write(name, im):
     PICS.mkdir(exist_ok=True)
-    for end, side, quality in (('', FULL, 80), ('-s', THUMB, 78)):
+    for end, side, quality in (('', FULL, 72), ('-s', THUMB, 74)):
         c = im.copy()
         c.thumbnail((side, side), Image.LANCZOS)
         c.save(PICS / f'{name}{end}.webp', 'WEBP', quality=quality, method=6)
@@ -179,14 +179,32 @@ def lead(m, urls, look):
     return {'id': m['shortcode'], 'c': title(caption), 'p': '', 'd': day, 't': m['t'], 'n': len(urls), **look, 'g': place, 's': sorted(subjects)}
 
 
-def alike(a, b):
-    """How different two photographs measure; about 0 for the same one."""
-    rgb = [[int(x['k'][i:i + 2], 16) / 255 for i in (1, 3, 5)] for x in (a, b)]
-    return max(abs(a['r'] - b['r']) / 2, *(abs(a[k] - b[k]) for k in ('l', 'lo', 'hi')), *(abs(x - y) for x, y in zip(*rgb)))
+def sketch(im):
+    """A tiny gray version of a picture, to recognize it by."""
+    g = [v - 128 for v in im.convert('L').resize((24, 24), Image.LANCZOS).tobytes()]
+    mean = sum(g) / len(g)
+    size = sum((v - mean) ** 2 for v in g) ** .5 or 1
+    return [(v - mean) / size for v in g]
+
+
+def same(a, b, least=.97):
+    """The same picture scores .99 or more, even from another copy; others in a post stay under .94."""
+    return sum(x * y for x, y in zip(a, b)) > least
+
+
+def shown(p, n):
+    """The sketch of a photograph already on the site: number n of the originals, or one with its own file."""
+    if n is None:
+        with Image.open(PICS / f'{p["id"]}-s.webp') as im:
+            return sketch(im)
+    with Image.open(ROOT / 'thumb' / f'{n // 30:02}.webp') as im:
+        side, k = im.width // 6, n % 30
+        x, y = k % 6 * side, k // 6 * side
+        return sketch(im.crop((x, y, x + int(side * min(1, p['r'])), y + int(side * min(1, 1 / p['r'])))))
 
 
 def add(m, urls, first, pool):
-    """Save a post's photographs. Returns their lines: the first, unless it is already on the site, then the rest.
+    """Save a post's photographs. Returns their lines: the first, then the rest. `first` is the sketch of the one already on the site, which is left out.
 
     The rest are named after the post, as in "DhVSLsmEflz.2", and take their caption, date, place and subjects from it.
     """
@@ -200,15 +218,18 @@ def add(m, urls, first, pool):
         look = shape(im)
         name = code if n == 1 and not first else f'{code}.{n}'
         write(name, im)
-        return {'id': name, **look}
-    lines = list(pool.map(one, enumerate(urls, 1)))
-    if not first:
-        return [lead(m, urls, shape_of(lines[0]))] + lines[1:]
-    same = min(lines, key=lambda x: alike(x, first))  # the one the site has already
-    if alike(same, first) > .04:
-        print(f'::warning::{code}: none of the photographs matches the one on the site, so all were added')
+        return {'id': name, **look}, sketch(im)
+    lines, seen = [], [first] if first else []
+    for line, mark in pool.map(one, enumerate(urls, 1)):
+        if any(same(mark, x) for x in seen):  # on the site already, or twice in one post
+            continue
+        seen.append(mark)
+        lines.append(line)
+    if first:
+        if len(lines) == len(urls):
+            print(f'::warning::{code}: the photograph on the site is not in the post any more')
         return lines
-    return [x for x in lines if x is not same]
+    return [lead(m, urls, shape_of(lines[0]))] + lines[1:]
 
 
 def shape_of(line):
@@ -247,6 +268,7 @@ def sync(fill=False):
     store = json.loads(STORE.read_text(encoding='utf-8'))
     first = json.loads((ROOT / 'photos.json').read_text(encoding='utf-8'))
     leads = {p['id']: p for p in first + store['photos'] if '.' not in p['id']}
+    number = {p['id']: n for n, p in enumerate(first)}
     # a line deleted by hand takes the rest of its post with it
     store['photos'] = [p for p in store['photos'] if p['id'].split('.')[0] in leads]
     failed = []
@@ -274,7 +296,7 @@ def sync(fill=False):
                     print('nothing to add for', code, '' if code in found else '(not on Instagram any more)')
                     continue
                 try:
-                    new = add(found[code], urls, leads[code], pool)
+                    new = add(found[code], urls, shown(leads[code], number.get(code)), pool)
                 except Exception as e:
                     failed.append(f'{code}: {type(e).__name__}: {e}')
                     continue
