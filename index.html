@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kay A Ficht</title>
+<meta name="claude:search" content="An explorable photography portfolio. 226 photographs float in dark three-dimensional space, joined by fine threads to the places and subjects they share. Pick a place or subject from a list to gather its photographs in a ring around you, open one full screen, and use arrows to walk through the set or jump to a related one. An archive wall sorts by date, light or color.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;1,300;1,400&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl" tabindex="0" aria-label="A web of 226 photographs. Drag to turn, scroll to move closer, click a photograph to step inside."></canvas>
+<canvas id="whole" hidden></canvas>
+<div id="shade"></div>
+<div id="labels"></div>
+
+<header>
+  <button class="name" id="home">Kay A Ficht</button>
+  <nav aria-label="Sections">
+    <button data-hub="Trees">Trees</button><button data-hub="Sea">Sea</button><button data-hub="Towns">Towns</button><button data-hub="Cities">Cities</button><button data-hub="Far away">Far away</button><button data-wall>Archive</button>
+  </nav>
+  <button id="about">About</button>
+</header>
+
+<div id="title"><h1>Lots of trees.</h1><p>And some more.</p></div>
+
+<div id="out">
+  <h2 id="ot"></h2>
+  <p id="op"></p>
+  <div id="sort" role="group" aria-label="Arrange by"><button data-s="date">By date</button><button data-s="light">By light</button><button data-s="color">By color</button></div>
+  <div id="index"><h3>Places</h3><div id="places"></div><h3>Subjects</h3><div id="subjects"></div></div>
+  <button id="all">All photographs</button>
+</div>
+
+<div id="in">
+  <div id="cap" aria-live="polite"><h2 id="ct"></h2><p id="cp"></p><p id="cs"></p><p id="cn"></p></div>
+  <div id="more"><h3>See related</h3><div id="next"></div></div>
+  <button id="hint"></button>
+  <div id="top"><button id="back"></button><button id="full">Whole photograph</button></div>
+</div>
+<div id="turn"><button id="prev"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><button id="fwd"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button></div>
+<div id="zoom"><button id="near" aria-label="Move closer"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="far" aria-label="Move away"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></div>
+<div id="tip" aria-hidden="true"></div>
+
+<dialog id="who" aria-labelledby="wt">
+  <h2 id="wt">Born in Karlsruhe, “a million years ago.”</h2>
+  <p>Kay A Ficht photographs the woods, beaches and harbor towns of the Massachusetts coast, and wherever else the road goes: New York, Tokyo, Heidelberg, Cagliari.</p>
+  <p>One place keeps coming back: 44 of the photographs here are from Maudslay State Park. The captions are Kay’s own.</p>
+  <p><a href="https://www.instagram.com/gusteau135/" target="_blank" rel="noopener">See all 4,090 posts at @gusteau135</a></p>
+  <p>All photographs © Kay A Ficht</p>
+  <button id="shut">Close</button>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
