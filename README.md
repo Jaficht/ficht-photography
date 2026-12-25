@@ -56,11 +56,11 @@ These photographs are in [`instagram.json`](instagram.json), not `photos.json`. 
 ### Connecting the account (once)
 
 1. In the Instagram app, make sure @gusteau135 is a professional account (Creator or Business). It is a free setting under **Account type and tools**.
-2. At [developers.facebook.com](https://developers.facebook.com/apps/), create an app and add Instagram to it. Open **API setup with Instagram login**, add the @gusteau135 account, click **Generate token** and copy the token. It only needs the `instagram_business_basic` permission. Meta sometimes renames these screens.
+2. At [developers.facebook.com](https://developers.facebook.com/apps/), open the **Photo site** app, then **Use cases → Customize → API setup with Unified login**. In step 1 choose the **Photo site read-only** configuration, which only has the `instagram_basic` permission. Under **Generate access tokens**, click **Generate token** next to @gusteau135 and copy the token. Meta sometimes renames these screens.
 3. In this repository, open **Settings → Secrets and variables → Actions → New repository secret**. Name it `IG_TOKEN` and paste the token. Never put the token in a file here: this repository is public.
-4. Open [Actions → Instagram](https://github.com/Jaficht/ficht-photography/actions/workflows/instagram.yml), click **Run workflow** and choose **sync**.
+4. Open [Actions → Instagram](https://github.com/Jaficht/ficht-photography/actions/workflows/instagram.yml), click **Run workflow**, then **Run workflow** again.
 
-The token lasts 60 days and is extended every Monday. If Instagram ever hands back a different token, that run fails and says so. Either repeat steps 2 and 3, or let GitHub save it from then on: create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for this repository only, with **Secrets: Read and write**, and add it as a secret named `SECRETS_TOKEN`.
+The token is set not to expire. It can still stop working if access is removed in Meta or Instagram. If that happens, repeat steps 2 and 3.
 
 ## Add, replace or remove one of the original photographs
 
@@ -68,7 +68,7 @@ This can't be done in the browser. The pictures are packed together into large s
 
 ## If something goes wrong
 
-- **New Instagram posts are not appearing:** open [Actions → Instagram](https://github.com/Jaficht/ficht-photography/actions/workflows/instagram.yml). A red mark means the last run failed; click it to see why. If the token has expired, repeat steps 2 and 3 above. GitHub also pauses the schedule after 60 days without any change to the repository; click **Enable workflow** to restart it.
+- **New Instagram posts are not appearing:** open [Actions → Instagram](https://github.com/Jaficht/ficht-photography/actions/workflows/instagram.yml). A red mark means the last run failed; click it to see why. If the token has stopped working, repeat steps 2 and 3 above. GitHub also pauses the schedule after 60 days without any change to the repository; click **Enable workflow** to restart it.
 - **The change isn't showing:** wait up to 10 minutes, then reload. The [Actions page](https://github.com/Jaficht/ficht-photography/actions) shows whether the update has finished.
 - **The site says "The photographs did not load":** the last edit to `photos.json` probably lost a quotation mark or comma. Open the [history of that file](https://github.com/Jaficht/ficht-photography/commits/main/photos.json), click the latest change to see what was different, then edit the file again and put it back.
 
