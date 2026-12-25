@@ -1733,13 +1733,13 @@
 {"id":"DhVSLsmEflz.11","r":0.799,"l":0.201,"h":0.62,"lo":0.059,"hi":0.471,"k":"#323336","i":1731,"g":"","w":"christmas tree, white church steeple, brick buildings, blue dusk, string lights","s":["After dark","Towns"]},
 {"id":"DhVSLsmEflz.12","r":0.8,"l":0.296,"h":0.05,"lo":0.039,"hi":0.573,"k":"#4f4a49","i":1732,"g":"","w":"christmas tree, gold star, red ornaments, skyscrapers, gold lights, cloudy sky","s":["Cities"]},
 {"id":"DhVSLsmEflz.13","r":0.8,"l":0.134,"h":0.07,"lo":0.063,"hi":0.408,"k":"#301e12","i":1733,"g":"","w":"christmas tree, white church steeple, red traffic lights, brick buildings, night","s":["After dark","Towns"]},
-{"id":"DhY1r1NGIRm","c":"Christmas walk.","p":"","d":"December 2026","t":1798237295,"n":9,"r":1.502,"l":0.335,"h":0.072,"lo":0.114,"hi":0.651,"k":"#5f534a","g":"","s":[],"i":1734},
-{"id":"DhY1r1NGIRm.2","r":1.502,"l":0.348,"h":0.072,"lo":0.102,"hi":0.631,"k":"#665548","i":1735},
-{"id":"DhY1r1NGIRm.3","r":1.502,"l":0.369,"h":0.084,"lo":0.09,"hi":0.737,"k":"#605e5b","i":1736},
-{"id":"DhY1r1NGIRm.4","r":1.502,"l":0.229,"h":0.055,"lo":0.082,"hi":0.451,"k":"#433732","i":1737},
-{"id":"DhY1r1NGIRm.5","r":1.502,"l":0.285,"h":0.055,"lo":0.086,"hi":0.588,"k":"#4f4642","i":1738},
-{"id":"DhY1r1NGIRm.6","r":1.502,"l":0.21,"h":0.06,"lo":0.071,"hi":0.416,"k":"#453126","i":1739},
-{"id":"DhY1r1NGIRm.7","r":1.502,"l":0.284,"h":0.062,"lo":0.075,"hi":0.639,"k":"#5a4335","i":1740},
-{"id":"DhY1r1NGIRm.8","r":1.502,"l":0.47,"h":0.04,"lo":0.137,"hi":0.871,"k":"#817571","i":1741},
-{"id":"DhY1r1NGIRm.9","r":1.502,"l":0.334,"h":0.394,"lo":0.114,"hi":0.686,"k":"#535654","i":1742}
+{"id":"DhY1r1NGIRm","c":"Christmas walk.","p":"","d":"December 2026","t":1798237295,"n":9,"r":1.502,"l":0.335,"h":0.072,"lo":0.114,"hi":0.651,"k":"#5f534a","g":"","s":["Harbors and rivers","Low sun","Trees"],"i":1734,"w":"large bare tree, picnic table, river, pine trees, sunset, golden sky, stone paving, winter"},
+{"id":"DhY1r1NGIRm.2","r":1.502,"l":0.348,"h":0.072,"lo":0.102,"hi":0.631,"k":"#665548","i":1735,"s":["Harbors and rivers","Low sun","Trees"],"w":"pine trees, river, sunset, golden light, dark clouds, hills, long shadows, winter"},
+{"id":"DhY1r1NGIRm.3","r":1.502,"l":0.369,"h":0.084,"lo":0.09,"hi":0.737,"k":"#605e5b","i":1736,"s":["Open sky","Trees"],"w":"large bare tree, spreading branches, picnic tables, pine trees, field, pink clouds, winter"},
+{"id":"DhY1r1NGIRm.4","r":1.502,"l":0.229,"h":0.055,"lo":0.082,"hi":0.451,"k":"#433732","i":1737,"s":["Low sun","Trees"],"w":"white birch trees, woods, golden light, fallen leaves, tall grass, evergreens, winter"},
+{"id":"DhY1r1NGIRm.5","r":1.502,"l":0.285,"h":0.055,"lo":0.086,"hi":0.588,"k":"#4f4642","i":1738,"s":["Low sun","Paths","Trees"],"w":"path, bare trees, fallen leaves, sunset, golden sky, silhouette, winter"},
+{"id":"DhY1r1NGIRm.6","r":1.502,"l":0.21,"h":0.06,"lo":0.071,"hi":0.416,"k":"#453126","i":1739,"s":["Low sun","Trees"],"w":"pine trees, orange light, woods, bare branches, shadows, blue sky, winter"},
+{"id":"DhY1r1NGIRm.7","r":1.502,"l":0.284,"h":0.062,"lo":0.075,"hi":0.639,"k":"#5a4335","i":1740,"s":["Low sun","Trees"],"w":"tall pine trees, golden light, long shadows, tree stumps, forest floor, winter"},
+{"id":"DhY1r1NGIRm.8","r":1.502,"l":0.47,"h":0.04,"lo":0.137,"hi":0.871,"k":"#817571","i":1741,"s":["Open sky","Trees"],"w":"oak tree, orange leaves, large trunk, pine trees, field, pink clouds, winter"},
+{"id":"DhY1r1NGIRm.9","r":1.502,"l":0.334,"h":0.394,"lo":0.114,"hi":0.686,"k":"#535654","i":1742,"s":["Trees"],"w":"row of bare trees, stone wall, fallen leaves, grass, sunset clouds, evergreens, winter"}
 ]}
