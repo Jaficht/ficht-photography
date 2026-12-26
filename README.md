@@ -56,6 +56,19 @@ New posts on [@gusteau135](https://www.instagram.com/gusteau135/) are added by t
 
 These photographs are in [`instagram.json`](instagram.json), not `photos.json`. Edit captions, places and subjects there in the same way. A post's first photograph has the caption on its line; the lines for the rest are named after it, such as `DhVSLsmEflz.2`, and follow whatever you change there. They also hold the rest of the photographs from the original posts, which take their captions from `photos.json`. In this file you *can* delete a line to remove a photograph, as long as the last photograph's line has no comma after it. Deleting a post's first line removes the whole post. Neither comes back, unless someone runs the workflow with **Also add photographs missing from posts** ticked, which can restore the rest of a post. Leave `"since"` and `"stories"` alone: they mark the last post and the last story that were checked.
 
+### Updating as soon as you post (iPhone)
+
+An automation on the phone can start the check each time you leave Instagram. The check then looks every 30 seconds for up to 5 minutes, so a post that is still uploading is caught.
+
+1. Signed in to GitHub as the owner of this repository, [create a fine-grained token](https://github.com/settings/personal-access-tokens/new). Under **Repository access** choose **Only select repositories** and pick this one. Under **Permissions** add **Actions: Read and write**, and nothing else. Copy the token. It stops working on the expiration date you choose.
+2. In the Shortcuts app, open **Automation**, add one for **App**, choose **Instagram**, tick **Is Closed** only, and choose **Run Immediately**.
+3. Create a new blank automation with one action, **Get Contents of URL**, set to `https://api.github.com/repos/Jaficht/ficht-photography/actions/workflows/instagram.yml/dispatches`. Open its details and set:
+   - **Method:** POST
+   - **Headers:** `Authorization` with the value `Bearer ` followed by the token, and `Accept` with the value `application/vnd.github+json`
+   - **Request Body:** JSON, with a **Text** field `ref` set to `main`, and a **Dictionary** field `inputs` holding a **Boolean** `wait` set to true
+
+Keep the token on the phone only, and don't share the shortcut: the token is inside it.
+
 ### Connecting the account (once)
 
 1. In the Instagram app, make sure @gusteau135 is a professional account (Creator or Business). It is a free setting under **Account type and tools**.

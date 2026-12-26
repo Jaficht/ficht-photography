@@ -9,6 +9,10 @@ on:
         description: Also add photographs missing from posts already on the site (slow)
         type: boolean
         default: false
+      wait:
+        description: Keep looking for up to 5 minutes, for a post that is still uploading
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -41,7 +45,13 @@ jobs:
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           TASK: ${{ inputs.fill && 'fill' || 'sync' }}
-        run: '"$RUNNER_TEMP/venv/bin/python" scripts/instagram.py "$TASK"'
+          TRIES: ${{ inputs.wait && 11 || 1 }}
+        run: |
+          for try in $(seq "$TRIES"); do
+            [ "$try" = 1 ] || sleep 30
+            "$RUNNER_TEMP/venv/bin/python" scripts/instagram.py "$TASK"
+            git diff --quiet instagram.json || break # found something
+          done
 
       # runs even if one post failed, so the ones before it still go live
       - name: Publish
