@@ -1,4 +1,4 @@
-{"since":1798237295,"stories":1798237367,"photos":[
+{"since":1798291048,"stories":1798237367,"photos":[
 {"id":"DgK2xZ_EUDq","c":"Streets of Manhattan.","p":"","d":"November 2026","t":1795620619,"n":8,"r":0.75,"l":0.549,"h":0.596,"lo":0.184,"hi":0.886,"k":"#8a8d90","g":"New York","s":["Cities"],"i":0,"w":"cable car view, steel bridge tower, traffic, overhead cables, red beam, manhattan"},
 {"id":"DgQvoXPnxPk","c":"Through the windshield.","p":"","d":"November 2026","t":1795818202,"n":7,"r":1.002,"l":0.082,"h":0.098,"lo":0.016,"hi":0.467,"k":"#19140c","g":"","s":[],"i":1,"w":"highway underpass, orange light, dark road, concrete beams, driving, shadow"},
 {"id":"DgTi6HZGFNj","c":"Cities.","p":"","d":"November 2026","t":1795912194,"n":4,"r":1.778,"l":0.335,"h":0.633,"lo":0.098,"hi":0.839,"k":"#53555d","g":"","s":["Cities","Indoors","People"],"i":2,"w":"silhouettes, large window, city skyline, two people sitting, snow, clouds"},
@@ -1744,5 +1744,18 @@
 {"id":"DhY1r1NGIRm.9","r":1.502,"l":0.334,"h":0.394,"lo":0.114,"hi":0.686,"k":"#535654","i":1742,"s":["Trees"],"w":"row of bare trees, stone wall, fallen leaves, grass, sunset clouds, evergreens, winter"},
 {"id":"DhY1t7eAw4E","c":"","p":"","d":"December 2026","t":1798237312,"n":1,"r":0.562,"l":0.324,"h":0.774,"lo":0.098,"hi":0.643,"k":"#545254","g":"Maudslay","s":["Low sun","Trees"],"w":"story, white birch trees, woods, golden light, tall grass, fallen leaves, clouds, winter","i":1743},
 {"id":"DhY1xSyA_gI","c":"","p":"","d":"December 2026","t":1798237339,"n":1,"r":0.562,"l":0.411,"h":0.059,"lo":0.149,"hi":0.706,"k":"#72665f","g":"Maudslay","s":["Harbors and rivers","Low sun","Trees"],"w":"story, large bare tree, river, sunset, golden sky, stone paving, pine trees, winter","i":1744},
-{"id":"DhY10uJAQBZ","c":"","p":"","d":"December 2026","t":1798237367,"n":1,"r":0.562,"l":0.51,"h":0.735,"lo":0.176,"hi":0.816,"k":"#838186","g":"Maudslay","s":["Open sky","Trees"],"w":"story, oak tree, orange leaves, large trunk, field, pink clouds, blue sky, winter","i":1745}
+{"id":"DhY10uJAQBZ","c":"","p":"","d":"December 2026","t":1798237367,"n":1,"r":0.562,"l":0.51,"h":0.735,"lo":0.176,"hi":0.816,"k":"#838186","g":"Maudslay","s":["Open sky","Trees"],"w":"story, oak tree, orange leaves, large trunk, field, pink clouds, blue sky, winter","i":1745},
+{"id":"DhacNhsGLct","c":"Boston.","p":"","d":"December 2026","t":1798291048,"n":13,"r":0.75,"l":0.354,"h":0.581,"lo":0.035,"hi":0.941,"k":"#4d5d6d","g":"Boston","s":["Cities"],"i":1746},
+{"id":"DhacNhsGLct.2","r":0.75,"l":0.548,"h":0.581,"lo":0.192,"hi":0.953,"k":"#808f9c","i":1747},
+{"id":"DhacNhsGLct.3","r":0.75,"l":0.306,"h":0.635,"lo":0.055,"hi":0.925,"k":"#484d64","i":1748},
+{"id":"DhacNhsGLct.4","r":0.75,"l":0.494,"h":0.532,"lo":0.098,"hi":0.957,"k":"#7a8081","i":1749},
+{"id":"DhacNhsGLct.5","r":0.75,"l":0.428,"h":0.637,"lo":0.078,"hi":0.757,"k":"#6a6d77","i":1750},
+{"id":"DhacNhsGLct.6","r":0.75,"l":0.337,"h":0.564,"lo":0.0,"hi":0.816,"k":"#455b68","i":1751},
+{"id":"DhacNhsGLct.7","r":0.75,"l":0.44,"h":0.656,"lo":0.114,"hi":0.729,"k":"#6f6f76","i":1752},
+{"id":"DhacNhsGLct.8","r":0.75,"l":0.378,"h":0.033,"lo":0.133,"hi":0.647,"k":"#6b5c59","i":1753},
+{"id":"DhacNhsGLct.9","r":0.75,"l":0.299,"h":0.55,"lo":0.016,"hi":0.929,"k":"#454f53","i":1754},
+{"id":"DhacNhsGLct.10","r":0.75,"l":0.397,"h":0.59,"lo":0.016,"hi":0.8,"k":"#5e6772","i":1755},
+{"id":"DhacNhsGLct.11","r":0.75,"l":0.226,"h":0.709,"lo":0.063,"hi":0.525,"k":"#3a3743","i":1756},
+{"id":"DhacNhsGLct.12","r":0.75,"l":0.458,"h":0.546,"lo":0.063,"hi":0.867,"k":"#6a787e","i":1757},
+{"id":"DhacNhsGLct.13","r":0.75,"l":0.504,"h":0.552,"lo":0.102,"hi":0.961,"k":"#75848b","i":1758}
 ]}
