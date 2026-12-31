@@ -1,4 +1,4 @@
-{"since":1798687638,"stories":1798409006,"photos":[
+{"since":1798754932,"stories":1798755023,"photos":[
 {"id":"DgK2xZ_EUDq","c":"Streets of Manhattan.","p":"","d":"November 2026","t":1795620619,"n":8,"r":0.75,"l":0.549,"h":0.596,"lo":0.184,"hi":0.886,"k":"#8a8d90","g":"New York","s":["Cities"],"i":0,"w":"cable car view, steel bridge tower, traffic, overhead cables, red beam, manhattan"},
 {"id":"DgQvoXPnxPk","c":"Through the windshield.","p":"","d":"November 2026","t":1795818202,"n":7,"r":1.002,"l":0.082,"h":0.098,"lo":0.016,"hi":0.467,"k":"#19140c","g":"","s":[],"i":1,"w":"highway underpass, orange light, dark road, concrete beams, driving, shadow"},
 {"id":"DgTi6HZGFNj","c":"Cities.","p":"","d":"November 2026","t":1795912194,"n":4,"r":1.778,"l":0.335,"h":0.633,"lo":0.098,"hi":0.839,"k":"#53555d","g":"","s":["Cities","Indoors","People"],"i":2,"w":"silhouettes, large window, city skyline, two people sitting, snow, clouds"},
@@ -1768,5 +1768,17 @@
 {"id":"DhmQpXsHwgw","c":"Panorama.","p":"","d":"December 2026","t":1798687638,"n":4,"r":0.8,"l":0.624,"h":0.003,"lo":0.322,"hi":0.78,"k":"#a39e9d","g":"Newburyport","s":[],"i":1766},
 {"id":"DhmQpXsHwgw.2","r":0.8,"l":0.557,"h":0.959,"lo":0.157,"hi":0.757,"k":"#918c8e","i":1767},
 {"id":"DhmQpXsHwgw.3","r":0.8,"l":0.543,"h":0.619,"lo":0.137,"hi":0.769,"k":"#888b91","i":1768},
-{"id":"DhmQpXsHwgw.4","r":0.8,"l":0.563,"h":0.595,"lo":0.082,"hi":0.851,"k":"#8c9096","i":1769}
+{"id":"DhmQpXsHwgw.4","r":0.8,"l":0.563,"h":0.595,"lo":0.082,"hi":0.851,"k":"#8c9096","i":1769},
+{"id":"DhoQ_6oGAiQ","c":"Walk on the ocean on New Year’s Eve in Black and White.","p":"","d":"December 2026","t":1798754932,"n":9,"r":1.779,"l":0.575,"h":9,"lo":0.275,"hi":0.827,"k":"#939393","g":"Plum Island","s":["Black and white","Sea"],"i":1770},
+{"id":"DhoQ_6oGAiQ.2","r":1.779,"l":0.414,"h":9,"lo":0.169,"hi":0.694,"k":"#6a6a6a","i":1771},
+{"id":"DhoQ_6oGAiQ.3","r":1.779,"l":0.45,"h":9,"lo":0.188,"hi":0.761,"k":"#737373","i":1772},
+{"id":"DhoQ_6oGAiQ.4","r":1.779,"l":0.559,"h":9,"lo":0.286,"hi":0.847,"k":"#8f8f8f","i":1773},
+{"id":"DhoQ_6oGAiQ.5","r":1.779,"l":0.466,"h":9,"lo":0.212,"hi":0.78,"k":"#777777","i":1774},
+{"id":"DhoQ_6oGAiQ.6","r":1.779,"l":0.481,"h":9,"lo":0.247,"hi":0.816,"k":"#7b7b7b","i":1775},
+{"id":"DhoQ_6oGAiQ.7","r":1.779,"l":0.534,"h":9,"lo":0.192,"hi":0.804,"k":"#888888","i":1776},
+{"id":"DhoQ_6oGAiQ.8","r":1.779,"l":0.47,"h":9,"lo":0.227,"hi":0.663,"k":"#787878","i":1777},
+{"id":"DhoQ_6oGAiQ.9","r":1.779,"l":0.578,"h":9,"lo":0.282,"hi":0.859,"k":"#939393","i":1778},
+{"id":"DhoREy1gtD4","c":"New Year’s Eve","p":"","d":"December 2026","t":1798754971,"n":1,"r":0.562,"l":0.506,"h":9,"lo":0.2,"hi":0.827,"k":"#818181","g":"","s":["Black and white"],"w":"story","i":1779},
+{"id":"DhoRH8gAT5w","c":"","p":"","d":"December 2026","t":1798754997,"n":1,"r":0.562,"l":0.506,"h":9,"lo":0.22,"hi":0.776,"k":"#818181","g":"","s":["Black and white"],"w":"story","i":1780},
+{"id":"DhoRLIAAXUx","c":"","p":"","d":"December 2026","t":1798755023,"n":1,"r":0.562,"l":0.47,"h":9,"lo":0.263,"hi":0.925,"k":"#787878","g":"","s":["Black and white"],"w":"story","i":1781}
 ]}
